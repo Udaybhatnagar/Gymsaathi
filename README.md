@@ -12,7 +12,8 @@ staff, reports and WhatsApp reminders with a UPI payment link. Multi-tenant: one
 | Area | What it does |
 |---|---|
 | **Landing page** (`/`) | Marketing site: features, pricing, FAQ, sign-up |
-| **Sign up / Log in** | Each gym gets its own account; default plans are created automatically |
+| **Log in** | Gym owners use credentials issued by the platform admin |
+| **Platform admin** (`/admin`) | Provision gyms, issue temporary owner passwords, manage subscription invoices, open WhatsApp reminders, and suspend, restore or archive gym access |
 | **Overview** (`/app`) | Money to collect this week, today's collection, renewal rate, open enquiries, member table with quick actions, live check-ins, dropout alerts, monthly collection chart |
 | **Members** | Search, filters (active / expiring / expired / fee pending / no plan), bulk WhatsApp, add/edit, profile with plans, payments, visit grid, message history |
 | **Payments** | Date ranges, method filter, totals, receipt numbers, printable receipts, WhatsApp receipts |
@@ -96,6 +97,22 @@ Environment variables on the server:
 | `APP_URL` | `https://yourdomain.in` — used in payment links inside WhatsApp messages |
 | `WA_GRAPH_VERSION` | `v24.0` (only for automatic WhatsApp) |
 
+### Enable the platform admin
+
+Apply the database migration before starting this version, then generate the platform password from the repository root.
+
+```bash
+npm run migrate --prefix server
+npm run admin:credential --prefix server
+```
+
+Set `PLATFORM_ADMIN_EMAIL` to your email and copy the printed `PLATFORM_ADMIN_PASSWORD_HASH` to `server/.env` for local development or to the deployment environment. In a hosting dashboard, paste only the hash value without the enclosing quotes. Save the generated password privately, restart the API, and sign in at `/admin`.
+
+- Use **Add gym** to choose a subscription plan, the first billing dates and an optional QR link name. GymSaathi generates a unique link when the name is blank. Configure `APP_URL` to the public site address before sharing check-in links.
+- Copy the owner’s temporary credentials from the confirmation dialog. The owner sets a private password on first sign-in. **Reset owner password** issues another temporary password and ends the owner’s previous sessions.
+- Use **New billing period** and **Record payment** to track monthly subscription fees. **WhatsApp reminder** opens a draft for any gym with a balance due.
+- Use **Suspend login** to end owner and staff sessions and pause check-in. Archived gyms remain available through the **Archived** filter, with their records and billing history. Restoring an archived gym brings it back in a suspended state.
+
 ---
 
 ## 4. Project structure
@@ -139,7 +156,8 @@ All routes are under `/api`. Logged-in routes need `Authorization: Bearer <token
 
 | Route | Purpose |
 |---|---|
-| `POST /auth/signup`, `POST /auth/login`, `GET /auth/me`, `POST /auth/change-password` | Accounts |
+| `POST /auth/login`, `GET /auth/me`, `POST /auth/change-password` | Gym owner and staff accounts |
+| `/admin/*` | Separate platform authentication and gym, billing and access management |
 | `GET /dashboard` | Everything on the Overview page |
 | `GET/POST /members`, `GET/PUT/DELETE /members/:id` | Members (list supports `status`, `search`, `sort`, `page`) |
 | `POST /members/:id/memberships` | Renew / add a plan (with optional payment) |

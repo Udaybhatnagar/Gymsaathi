@@ -9,7 +9,7 @@ export const latestPlan = `LEFT JOIN LATERAL (
 
 export async function recordCheckIn({ gym, member, date, source }) {
   const isQr = source === 'qr';
-  const gymLookup = isQr ? 'SELECT id FROM gyms WHERE slug = $1' : 'SELECT $1::int AS id';
+  const gymLookup = isQr ? "SELECT id FROM gyms WHERE slug = $1 AND platform_status = 'active'" : 'SELECT $1::int AS id';
   const memberLookup = isQr ? 'm.phone = $2' : 'm.id = $2';
   const { rows: [result] } = await query(
     `WITH gym_scope AS (${gymLookup}), selected_member AS (

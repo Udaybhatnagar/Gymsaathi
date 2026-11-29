@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { query } from '../db.js';
-import { requireSession } from '../middleware/auth.js';
+import { activeGymScope, requireSession } from '../middleware/auth.js';
 import { unauthorized } from '../lib/errors.js';
 import { addDays, today as todayIST } from '../lib/dates.js';
 import { DROPOUT_DAYS, EXPIRING_WINDOW_DAYS, memberStatus } from '../lib/members.js';
@@ -15,7 +15,7 @@ router.get('/', requireSession, async (req, res) => {
   // summaries for the counts, renewal reminders, dropouts and recent check-ins.
   const { rows: [dashboard] } = await query(
     `WITH gym_scope AS (
-       SELECT gym_id FROM users WHERE id = $1 AND gym_id = $2 AND active
+       ${activeGymScope('$5')}
      ), summaries AS MATERIALIZED (
        SELECT id, name, phone, trainer_id, joined_on, plan_end, plan_start, plan_name,
               current_plan_id, plan_price, due, last_visit
@@ -84,7 +84,7 @@ router.get('/', requireSession, async (req, res) => {
             COALESCE((SELECT json_agg(to_collect ORDER BY plan_end ASC NULLS LAST, id) FROM to_collect), '[]') AS to_collect,
             COALESCE((SELECT json_agg(dropouts ORDER BY last_visit ASC NULLS FIRST, id) FROM dropouts), '[]') AS dropouts
        FROM gym_scope`,
-    [req.session.uid, req.session.gid, today, monthStart],
+    [req.session.uid, req.session.gid, today, monthStart, req.session.ver],
   );
   if (!dashboard) throw unauthorized('This account is no longer active.');
 

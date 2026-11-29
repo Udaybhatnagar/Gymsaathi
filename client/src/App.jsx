@@ -1,11 +1,12 @@
 import { lazy, Suspense } from 'react';
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import AppLayout from './components/AppLayout.jsx';
 import Landing from './pages/Landing.jsx';
 import { LoadingBlock } from './components/ui.jsx';
 
 const Login = lazy(() => import('./pages/Auth.jsx').then(({ Login }) => ({ default: Login })));
-const Signup = lazy(() => import('./pages/Auth.jsx').then(({ Signup }) => ({ default: Signup })));
+const SetPassword = lazy(() => import('./pages/Auth.jsx').then(({ SetPassword }) => ({ default: SetPassword })));
+const Admin = lazy(() => import('./pages/Admin.jsx'));
 const Overview = lazy(() => import('./pages/Overview.jsx'));
 const Members = lazy(() => import('./pages/Members.jsx'));
 const MemberProfile = lazy(() => import('./pages/MemberProfile.jsx'));
@@ -37,7 +38,9 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
+        <Route path="/signup" element={<Navigate to="/login" replace />} />
+        <Route path="/set-password" element={<SetPassword />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="/pay/:slug" element={<PublicPay />} />
         <Route path="/checkin/:slug" element={<PublicCheckin />} />
         <Route path="/app" element={<AppLayout />}>

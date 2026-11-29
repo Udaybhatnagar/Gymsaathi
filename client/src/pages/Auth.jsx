@@ -5,7 +5,7 @@ import { Logo } from '../components/Brand.jsx';
 import { Button, Input } from '../components/ui.jsx';
 import Icon from '../components/Icon.jsx';
 
-function AuthShell({ title, subtitle, children, footer, signup = false }) {
+function AuthShell({ title, subtitle, children, footer }) {
   return (
     <main className="grid min-h-dvh bg-canvas lg:grid-cols-[minmax(380px,0.94fr)_minmax(510px,1.06fr)]">
       <aside className="site-photo auth-photo sticky top-0 hidden h-dvh flex-col justify-between p-10 text-white lg:flex xl:p-14">
@@ -23,13 +23,13 @@ function AuthShell({ title, subtitle, children, footer, signup = false }) {
           <Link to="/" className="shrink-0 text-sm font-semibold text-muted hover:text-brand-700">Back to home</Link>
         </header>
         <div className="flex flex-1 items-center justify-center px-4 py-8 sm:px-8 sm:py-10">
-          <div className={`w-full ${signup ? 'max-w-lg' : 'max-w-md'}`}>
+          <div className="w-full max-w-md">
             <div className="rounded-[24px] border border-gray-200 bg-white p-6 shadow-sm sm:p-9">
               <h1 className="text-3xl leading-tight font-extrabold tracking-tight sm:text-[2.25rem]">{title}</h1>
               <p className="mt-2 leading-relaxed text-muted">{subtitle}</p>
               <div className="auth-form mt-6">{children}</div>
             </div>
-            <p className="mt-5 text-center text-sm text-muted">{footer}</p>
+            {footer ? <p className="mt-5 text-center text-sm text-muted">{footer}</p> : null}
           </div>
         </div>
       </div>
@@ -85,15 +85,8 @@ function LoginForm({ demo }) {
   return (
     <AuthShell
       title={demo ? 'Log in to the demo gym' : 'Welcome back'}
-      subtitle={demo ? 'Use the prefilled login to explore a gym with sample members, payments and attendance.' : 'Log in to your gym dashboard.'}
-      footer={
-        <>
-          New to GymSaathi?{' '}
-          <Link to="/signup" className="font-semibold text-brand-700 hover:underline">
-            Create your gym account
-          </Link>
-        </>
-      }
+      subtitle={demo ? 'Use the prefilled login to explore a gym with sample members, payments and attendance.' : 'Use the account details provided by GymSaathi to open your gym.'}
+      footer={<Link to={demo ? '/login' : '/login?demo=1'} className="font-semibold text-brand-700 hover:underline">{demo ? 'Back to gym login' : 'Try the demo'}</Link>}
     >
       <form onSubmit={submit} className="flex flex-col gap-4">
         {error ? <div role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{error}</div> : null}
@@ -107,23 +100,27 @@ function LoginForm({ demo }) {
   );
 }
 
-export function Signup() {
-  const { signup, user, gym, loading: restoring } = useAuth();
-  const [form, setForm] = useState({ gymName: '', ownerName: '', phone: '', email: '', city: '', password: '' });
+export function SetPassword() {
+  const { changePassword, logout, user, loading: restoring } = useAuth();
+  const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirm: '' });
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
 
-  if (user && !gym?.is_demo) return <Navigate to="/app" replace />;
+  if (restoring) return null;
+  if (!user) return <Navigate to="/login" replace />;
+  if (!user.must_change_password) return <Navigate to="/app" replace />;
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   const submit = async (e) => {
     e.preventDefault();
+    if (form.newPassword !== form.confirm) {
+      setError('The new passwords do not match.');
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
-      await signup(form);
-      navigate('/app', { replace: true });
+      await changePassword({ currentPassword: form.currentPassword, newPassword: form.newPassword });
     } catch (err) {
       setError(err.message);
       setLoading(false);
@@ -132,32 +129,17 @@ export function Signup() {
 
   return (
     <AuthShell
-      signup
-      title="Create your gym account"
-      subtitle="Start your free trial with membership plans you can edit any time."
-      footer={
-        <>
-          Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-brand-700 hover:underline">
-            Log in
-          </Link>
-        </>
-      }
+      title="Set your password"
+      subtitle="Choose a private password before opening your gym dashboard."
+      footer={<button type="button" onClick={logout} className="font-semibold text-brand-700 hover:underline">Sign out</button>}
     >
       <form onSubmit={submit} className="flex flex-col gap-4">
         {error ? <div role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{error}</div> : null}
-        <Input label="Gym name" value={form.gymName} onChange={set('gymName')} required autoComplete="organization" />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Input label="Your name" value={form.ownerName} onChange={set('ownerName')} required autoComplete="name" />
-          <Input label="City (optional)" value={form.city} onChange={set('city')} autoComplete="address-level2" />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Input label="Mobile number" type="tel" value={form.phone} onChange={set('phone')} required autoComplete="tel" />
-          <Input label="Email address" type="email" value={form.email} onChange={set('email')} required autoComplete="email" />
-        </div>
-        <PasswordField value={form.password} onChange={set('password')} required minLength={8} autoComplete="new-password" hint="At least 8 characters" />
-        <Button type="submit" size="lg" loading={loading || restoring} className="mt-2 w-full">
-          Create account
+        <Input label="Temporary password" type="password" autoComplete="current-password" value={form.currentPassword} onChange={set('currentPassword')} required />
+        <Input label="New password" type="password" autoComplete="new-password" value={form.newPassword} onChange={set('newPassword')} minLength={8} maxLength={72} hint="Use at least 8 characters." required />
+        <Input label="Confirm new password" type="password" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} minLength={8} maxLength={72} required />
+        <Button type="submit" size="lg" loading={loading} className="mt-2 w-full">
+          Save password
         </Button>
       </form>
     </AuthShell>

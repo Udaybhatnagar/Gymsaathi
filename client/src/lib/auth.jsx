@@ -34,11 +34,10 @@ export function AuthProvider({ children }) {
     return res;
   }, []);
 
-  const signup = useCallback(async (form) => {
-    const res = await api.post('/auth/signup', form);
+  const changePassword = useCallback(async (form) => {
+    const res = await api.post('/auth/change-password', form);
     setToken(res.token);
-    setState({ loading: false, user: res.user, gym: res.gym });
-    return res;
+    setState((current) => ({ ...current, user: res.user }));
   }, []);
 
   const setGym = useCallback((gym) => setState((s) => ({ ...s, gym })), []);
@@ -48,11 +47,11 @@ export function AuthProvider({ children }) {
       ...state,
       isOwner: state.user?.role === 'owner',
       login,
-      signup,
+      changePassword,
       logout,
       setGym,
     }),
-    [state, login, signup, logout, setGym],
+    [state, login, changePassword, logout, setGym],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

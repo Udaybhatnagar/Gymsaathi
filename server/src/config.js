@@ -16,4 +16,6 @@ export const config = {
   appUrl: (process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, ''),
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
   waGraphVersion: process.env.WA_GRAPH_VERSION || 'v24.0',
+  platformAdminEmail: process.env.PLATFORM_ADMIN_EMAIL?.trim().toLowerCase(),
+  platformAdminPasswordHash: process.env.PLATFORM_ADMIN_PASSWORD_HASH?.trim(),
 };

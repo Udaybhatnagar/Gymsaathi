@@ -9,6 +9,7 @@ import { pool } from './db.js';
 import { errorHandler } from './lib/errors.js';
 import { requireAuth } from './middleware/auth.js';
 import authRoutes from './routes/auth.js';
+import platformAdminRoutes from './routes/admin.js';
 import dashboardRoutes from './routes/dashboard.js';
 import memberRoutes from './routes/members.js';
 import planRoutes from './routes/plans.js';
@@ -35,6 +36,7 @@ app.get('/api/health', async (_req, res) => {
 
 // Public (no login)
 app.use('/api/auth', authRoutes);
+app.use('/api/admin', platformAdminRoutes);
 app.use('/api/public', publicRoutes);
 
 // Logged-in gym users

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { today as todayIST, addDays } from '../lib/dates.js';
 import { notFound, unauthorized } from '../lib/errors.js';
-import { requireAuth, requireSession } from '../middleware/auth.js';
+import { activeGymScope, requireAuth, requireSession } from '../middleware/auth.js';
 import { latestPlan, recordCheckIn } from '../lib/checkins.js';
 import { memberStatus } from '../lib/members.js';
 import * as v from '../lib/validate.js';
@@ -16,7 +16,7 @@ router.get('/', requireSession, async (req, res) => {
 
   const { rows: [day] } = await query(
     `WITH gym_scope AS (
-       SELECT gym_id FROM users WHERE id = $1 AND gym_id = $2 AND active
+       ${activeGymScope('$4')}
      ), visits AS MATERIALIZED (
        SELECT id, member_id, check_in_date, checked_in_at, source
          FROM attendance WHERE gym_id = (SELECT gym_id FROM gym_scope)
@@ -36,7 +36,7 @@ router.get('/', requireSession, async (req, res) => {
      SELECT COALESCE((SELECT json_agg(list ORDER BY checked_in_at DESC, id DESC) FROM list), '[]') AS items,
             (SELECT json_agg(week ORDER BY day) FROM week) AS week
        FROM gym_scope`,
-    [req.session.uid, req.session.gid, date],
+    [req.session.uid, req.session.gid, date, req.session.ver],
   );
   if (!day) throw unauthorized('This account is no longer active.');
 

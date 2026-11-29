@@ -429,7 +429,7 @@ function WhatsAppTab({ settings, onSaved }) {
 
 /* ---------- Account ---------- */
 function AccountTab() {
-  const { user, logout } = useAuth();
+  const { user, logout, changePassword } = useAuth();
   const toast = useToast();
   const [form, setForm] = useState({ currentPassword: '', newPassword: '' });
   const [saving, setSaving] = useState(false);
@@ -437,7 +437,7 @@ function AccountTab() {
     e.preventDefault();
     setSaving(true);
     try {
-      await api.post('/auth/change-password', form);
+      await changePassword(form);
       toast('Password changed');
       setForm({ currentPassword: '', newPassword: '' });
     } catch (err) {

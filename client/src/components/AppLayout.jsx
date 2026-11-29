@@ -111,6 +111,7 @@ export default function AppLayout() {
   if (loading) return <LoadingBlock label="Opening your gym…" />;
   if (exitingDemo) return <Navigate to="/" replace />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  if (user.must_change_password) return <Navigate to="/set-password" replace />;
 
   return (
     <div

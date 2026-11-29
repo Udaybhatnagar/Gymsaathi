@@ -23,7 +23,7 @@ const faqs = [
   ['Do I have to pay for WhatsApp messages?', 'In free one-tap mode, WhatsApp opens with your message ready to send. Automatic sending uses the WhatsApp Business API, which Meta charges for.'],
   ['Can my front-desk staff use it?', 'Yes. Staff and trainers can have their own logins. Gym owners manage plans, settings and staff access.'],
   ['Will it work on my phone?', 'Yes. GymSaathi runs in your phone, tablet or computer browser.'],
-  ['Who sets it up?', 'Create your gym account and add your members. GymSaathi starts you off with editable membership plans.'],
+  ['Who sets it up?', 'GymSaathi sets up your owner login. Once you sign in, you can add members and edit your membership plans.'],
 ];
 
 const primary = 'inline-flex min-h-12 items-center justify-center rounded-xl bg-signal px-5 font-extrabold text-ink transition hover:bg-[#edffa9] sm:px-6';
@@ -182,10 +182,7 @@ export default function Landing() {
                 <span className="hidden sm:inline">Open&nbsp;</span><span className="capitalize sm:normal-case">dashboard</span>
               </Link>
             ) : (
-              <>
-                <Link to="/login" className="text-sm font-bold whitespace-nowrap text-slate-200 hover:text-white">Log in</Link>
-                <Link to="/signup" className="rounded-lg bg-signal px-3 py-2.5 text-sm font-extrabold whitespace-nowrap text-ink hover:bg-[#edffa9] max-[359px]:px-2 sm:px-4">Start free</Link>
-              </>
+              <Link to="/login" className="rounded-lg bg-signal px-3 py-2.5 text-sm font-extrabold whitespace-nowrap text-ink hover:bg-[#edffa9] sm:px-4">Log in</Link>
             )}
           </div>
         </div>
@@ -203,11 +200,10 @@ export default function Landing() {
                 Manage memberships, collect fees and check members in from one dashboard built for Indian gyms.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Link to="/signup" className={primary}>Start free trial</Link>
+                <Link to="/login?demo=1" className={primary}>Try the demo</Link>
                 <a href="#walkthrough" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-signal/60 bg-ink/25 px-4 font-bold text-signal transition hover:bg-signal/10 sm:px-5">
                   <Icon name="play" className="size-4 fill-current" /> Watch walkthrough
                 </a>
-                <Link to="/login?demo=1" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/35 bg-ink/25 px-5 font-bold text-white transition hover:bg-white/10 sm:px-6">Try the demo</Link>
               </div>
             </div>
             <div className="hidden min-w-0 self-end md:grid">
@@ -247,7 +243,6 @@ export default function Landing() {
                     <li key={item} className="flex items-start gap-2.5"><Icon name="check" className="mt-0.5 size-4 shrink-0 text-signal" />{item}</li>
                   ))}
                 </ul>
-                <Link to="/signup" className={`${primary} mt-7 self-start`}>Start free trial</Link>
               </article>
             ))}
           </div>

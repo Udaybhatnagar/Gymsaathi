@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { notFound } from './errors.js';
 import { config } from '../config.js';
 import { DEMO_SLUG } from './demo.js';
@@ -36,7 +37,7 @@ export function slugify(name) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 40);
-  const suffix = Math.random().toString(36).slice(2, 6);
+  const suffix = randomBytes(5).toString('hex');
   return `${base || 'gym'}-${suffix}`;
 }
 

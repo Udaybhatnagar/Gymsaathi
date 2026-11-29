@@ -36,6 +36,28 @@ CREATE TABLE IF NOT EXISTS users (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (lower(email));
 
+ALTER TABLE gyms ADD COLUMN IF NOT EXISTS platform_status TEXT NOT NULL DEFAULT 'active'
+  CHECK (platform_status IN ('active', 'suspended', 'archived'));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_version INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT false;
+
+CREATE TABLE IF NOT EXISTS platform_invoices (
+  id            SERIAL PRIMARY KEY,
+  gym_id        INTEGER NOT NULL REFERENCES gyms(id) ON DELETE CASCADE,
+  plan_tier     TEXT NOT NULL CHECK (plan_tier IN ('basic', 'growth')),
+  period_start  DATE NOT NULL,
+  period_end    DATE NOT NULL CHECK (period_end >= period_start),
+  due_on        DATE NOT NULL CHECK (due_on >= period_start),
+  amount        INTEGER NOT NULL CHECK (amount > 0),
+  paid_on       DATE,
+  paid_method   TEXT CHECK (paid_method IN ('cash', 'upi', 'card', 'bank')),
+  reference     TEXT,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK ((paid_on IS NULL) = (paid_method IS NULL)),
+  UNIQUE (gym_id, period_start)
+);
+CREATE INDEX IF NOT EXISTS platform_invoices_unpaid ON platform_invoices (gym_id, due_on) WHERE paid_on IS NULL;
+
 CREATE TABLE IF NOT EXISTS plans (
   id            SERIAL PRIMARY KEY,
   gym_id        INTEGER NOT NULL REFERENCES gyms(id) ON DELETE CASCADE,

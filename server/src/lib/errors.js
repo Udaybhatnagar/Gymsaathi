@@ -15,6 +15,8 @@ export const conflict = (msg) => new HttpError(409, msg);
 // Friendly messages for the unique constraints in schema.sql
 const UNIQUE_MESSAGES = {
   users_email_unique: 'An account with this email already exists.',
+  gyms_slug_key: 'That QR link name is already in use.',
+  platform_invoices_gym_id_period_start_key: 'This billing period already exists.',
   members_gym_id_phone_key: 'A member with this phone number already exists.',
   attendance_member_id_check_in_date_key: 'Already checked in today.',
 };

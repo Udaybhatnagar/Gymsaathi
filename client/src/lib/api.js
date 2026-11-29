@@ -31,7 +31,7 @@ export function setUnauthorizedHandler(fn) {
 }
 
 /** fetch wrapper: JSON in/out, adds the login token, turns errors into ApiError. */
-export async function api(path, { method = 'GET', body, query, signal } = {}) {
+export async function api(path, { method = 'GET', body, query, signal, useGymSession = true } = {}) {
   let url = `/api${path}`;
   if (query) {
     const qs = new URLSearchParams();
@@ -39,7 +39,7 @@ export async function api(path, { method = 'GET', body, query, signal } = {}) {
     const s = qs.toString();
     if (s) url += `?${s}`;
   }
-  const token = getToken();
+  const token = useGymSession ? getToken() : null;
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;

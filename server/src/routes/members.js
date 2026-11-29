@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { query, tx } from '../db.js';
-import { requireAuth, requireRole, requireSession } from '../middleware/auth.js';
+import { activeGymScope, requireAuth, requireRole, requireSession } from '../middleware/auth.js';
 import { addDays, daysBetween, today as todayIST } from '../lib/dates.js';
 import { badRequest, conflict, notFound, unauthorized } from '../lib/errors.js';
 import {
@@ -116,7 +116,7 @@ router.get('/', requireSession, async (req, res) => {
   const search = v.str(req.query.search, 'search', { max: 100 });
   const { page, limit, offset } = v.page(req.query);
 
-  const params = [req.session.uid, req.session.gid, today];
+  const params = [req.session.uid, req.session.gid, today, req.session.ver];
   let where = statusCondition(status, '$3');
   if (search) {
     params.push(`%${search}%`);
@@ -126,7 +126,7 @@ router.get('/', requireSession, async (req, res) => {
 
   const { rows: [result] } = await query(
     `WITH gym_scope AS (
-       SELECT gym_id FROM users WHERE id = $1 AND gym_id = $2 AND active
+       ${activeGymScope('$4')}
      ), summaries AS MATERIALIZED (
        SELECT * FROM member_summary WHERE gym_id = (SELECT gym_id FROM gym_scope)
      ), counts AS (
