@@ -139,12 +139,12 @@ export default function Members() {
               ]}
             />
             <div className="flex w-full gap-2 sm:w-auto">
-              <SearchInput value={q} onChange={setQ} placeholder="Name or phone" className="min-w-0 flex-1 sm:w-56" label="Search members" />
-              <Select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)} className="w-32 shrink-0 sm:w-40">
-                <option value="recent">Newest first</option>
+              <SearchInput value={q} onChange={setQ} placeholder={desktop ? 'Name or phone' : 'Search'} className="min-w-0 flex-1 sm:w-56" label="Search members" />
+              <Select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)} className="w-29 shrink-0 sm:w-40">
+                <option value="recent">{desktop ? 'Newest first' : 'Newest'}</option>
                 <option value="name">Name A–Z</option>
-                <option value="ending">Ending soonest</option>
-                <option value="due">Most pending</option>
+                <option value="ending">{desktop ? 'Ending soonest' : 'Ends soon'}</option>
+                <option value="due">{desktop ? 'Most pending' : 'Most due'}</option>
               </Select>
             </div>
           </div>

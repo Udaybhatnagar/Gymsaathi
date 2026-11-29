@@ -110,7 +110,7 @@ export default function Payments() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-4">
           <h2 className="font-extrabold">Payment history</h2>
           <div className="flex w-full gap-2 sm:w-auto">
-            <SearchInput value={q} onChange={setQ} placeholder="Member or receipt no." className="min-w-0 flex-1 sm:w-60" label="Search payments" />
+            <SearchInput value={q} onChange={setQ} placeholder={desktop ? 'Member or receipt no.' : 'Search'} className="min-w-0 flex-1 sm:w-60" label="Search payments" />
             <Select aria-label="Payment method" value={method} onChange={(e) => setMethod(e.target.value)} className="w-33 shrink-0 sm:w-36">
               <option value="">All methods</option>
               {METHODS.map((m) => (
