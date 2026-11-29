@@ -165,7 +165,7 @@ export default function Attendance() {
         subtitle={isToday ? longToday() : fmtDate(date, { year: true })}
         actions={
           <>
-            <Input type="date" aria-label="Choose date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value || todayISO())} className="w-44" />
+            <Input type="date" aria-label="Choose date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value || todayISO())} className="w-38 min-w-0 sm:w-44" />
             <Button variant="secondary" icon="qr" onClick={() => setParams({ kiosk: '1' })}>
               QR poster
             </Button>
@@ -185,7 +185,7 @@ export default function Attendance() {
           <div className="min-w-0 flex-[1_1_320px]">
             <MemberPicker value={picked} onChange={setPicked} />
           </div>
-          <Button size="lg" icon="check" disabled={!picked} loading={busy} onClick={() => checkIn(picked)}>
+          <Button size="lg" icon="check" className="w-full sm:w-auto" disabled={!picked} loading={busy} onClick={() => checkIn(picked)}>
             Check in
           </Button>
         </div>
@@ -214,23 +214,23 @@ export default function Attendance() {
               {data.items.length ? (
                 <ul className="divide-y divide-gray-100">
                   {data.items.map((r) => (
-                    <li key={r.id} className="flex items-center gap-3 px-5 py-3">
+                    <li key={r.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-4 py-3 sm:flex sm:gap-3 sm:px-5">
                       <Avatar name={r.name} />
                       <div className="min-w-0 flex-1">
-                        <Link to={`/app/members/${r.member_id}`} className="font-semibold hover:text-brand-700">
+                        <Link to={`/app/members/${r.member_id}`} className="font-semibold wrap-anywhere hover:text-brand-700">
                           {r.name}
                         </Link>
                         <div className="text-xs text-gray-500">
                           {r.plan_name || 'No plan'} · {endsLabel(r.plan_end)}
                         </div>
                       </div>
-                      <StatusChip status={r.status} />
-                      <span className="w-20 text-right text-xs text-gray-500">
+                      <div className="col-start-2 row-start-2"><StatusChip status={r.status} /></div>
+                      <span className="col-start-3 row-start-2 text-right text-xs text-gray-500 sm:w-20">
                         {fmtTime(r.checked_in_at)}
                         <br />
                         {r.source === 'qr' ? 'QR scan' : 'Front desk'}
                       </span>
-                      <IconButton icon="x" label={`Remove check-in for ${r.name}`} onClick={() => undo(r)} />
+                      <IconButton icon="x" label={`Remove check-in for ${r.name}`} className="col-start-3 row-start-1 justify-self-end" onClick={() => undo(r)} />
                     </li>
                   ))}
                 </ul>

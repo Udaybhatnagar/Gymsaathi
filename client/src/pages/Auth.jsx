@@ -22,7 +22,7 @@ function AuthShell({ title, subtitle, children, footer }) {
           <div className="lg:hidden"><Logo /></div>
           <Link to="/" className="shrink-0 text-sm font-semibold text-muted hover:text-brand-700">Back to home</Link>
         </header>
-        <div className="flex flex-1 items-center justify-center px-4 py-8 sm:px-8 sm:py-10">
+        <div className="flex flex-1 items-start justify-center px-4 py-6 sm:px-8 sm:py-10 lg:items-center">
           <div className="w-full max-w-md">
             <div className="rounded-[24px] border border-gray-200 bg-white p-6 shadow-sm sm:p-9">
               <h1 className="text-3xl leading-tight font-extrabold tracking-tight sm:text-[2.25rem]">{title}</h1>
@@ -73,6 +73,8 @@ function LoginForm({ demo }) {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    // Fetch the destination code while the sign-in request is in flight.
+    void import('./Overview.jsx').catch(() => {});
     try {
       await login(form.email, form.password);
       navigate(demo ? '/app' : location.state?.from || '/app', { replace: true });

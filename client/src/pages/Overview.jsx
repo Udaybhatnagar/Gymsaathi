@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { useApi, useDebounced } from '../lib/useApi.js';
+import { useDesktopWorkspace } from '../lib/useDesktopWorkspace.js';
 import { useWhatsApp } from '../lib/whatsapp.jsx';
 import { endsLabel, fmtDate, fmtTime, greeting, longToday, num, plural, rupee } from '../lib/format.js';
 import { Avatar, BarChart, Button, Card, CardHeader, Chip, EmptyState, ErrorBlock, FilterPills, KpiCard, LoadingBlock, PageHeader, SearchInput, StatusChip } from '../components/ui.jsx';
@@ -216,16 +217,14 @@ function AttendancePanel({ checkins }) {
 
 export default function Overview() {
   const { user } = useAuth();
+  const desktop = useDesktopWorkspace();
   const { data, error, reload } = useApi('/dashboard');
   const wa = useWhatsApp();
   const navigate = useNavigate();
   const [addOpen, setAddOpen] = useState(false);
   const [payFor, setPayFor] = useState(undefined); // undefined = closed, null = pick member
 
-  if (error) return <ErrorBlock error={error} onRetry={reload} />;
-  if (!data) return <LoadingBlock label="Loading overview…" />;
-
-  const { collection, members, checkins, renewal, toCollect, enquiries, dropouts, windows } = data;
+  const { collection, members, checkins, renewal, toCollect, enquiries, dropouts, windows } = data || {};
   const firstName = user.name.trim().split(/\s+/)[0];
 
   return (
@@ -234,20 +233,15 @@ export default function Overview() {
         title={`${greeting()}, ${firstName}`}
         subtitle={longToday()}
         actions={
-          <>
-            <Button variant="secondary" icon="checkSquare" onClick={() => navigate('/app/attendance')}>
-              Mark attendance
-            </Button>
-            <Button variant="secondary" icon="rupee" onClick={() => setPayFor(null)}>
-              Record payment
-            </Button>
-            <Button icon="plus" onClick={() => setAddOpen(true)}>
-              New member
-            </Button>
-          </>
+          <div className="flex flex-wrap gap-2.5">
+            <Button variant="secondary" icon="checkSquare" onClick={() => navigate('/app/attendance')}>Mark attendance</Button>
+            <Button variant="secondary" icon="rupee" onClick={() => setPayFor(null)}>Record payment</Button>
+            <Button icon="plus" onClick={() => setAddOpen(true)}>New member</Button>
+          </div>
         }
       />
 
+      {error ? <ErrorBlock error={error} onRetry={reload} /> : !data ? <LoadingBlock label="Loading overview…" /> : <>
       <section aria-label="Key numbers" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <KpiCard icon="users" label="Active members" value={num(members.active)} note={`+${members.new_this_month} this month`} noteTone="good" />
         <KpiCard icon="wallet" label="Today's collection" value={rupee(collection.today)} note={`UPI ${rupee(collection.byMethod.upi)} · Cash ${rupee(collection.byMethod.cash)}`} />
@@ -267,7 +261,7 @@ export default function Overview() {
       </div>
 
       <div className="overview-detail grid items-start gap-4">
-        <MembersPanel wa={wa} onCollect={(member) => setPayFor(member)} />
+        {desktop ? <MembersPanel wa={wa} onCollect={(member) => setPayFor(member)} /> : null}
 
         <div className="flex min-w-0 flex-col gap-4">
           <AttendancePanel checkins={checkins} />
@@ -299,6 +293,7 @@ export default function Overview() {
           </section>
         </div>
       </div>
+      </>}
 
       <MemberFormModal open={addOpen} onClose={() => setAddOpen(false)} onSaved={(result) => navigate(`/app/members/${result.id}`)} />
       <PaymentModal

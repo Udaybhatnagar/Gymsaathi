@@ -29,7 +29,7 @@ export default function Receipt() {
         <Link to={`/app/members/${p.member_id}`} className="inline-flex items-center gap-1 text-sm font-semibold text-gray-600 hover:text-gray-900">
           <Icon name="chevronLeft" className="size-4" /> {p.member_name}
         </Link>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="whatsapp" icon="message" onClick={() => wa.send('receipt', { payment_id: p.id })}>
             Send on WhatsApp
           </Button>
@@ -39,7 +39,7 @@ export default function Receipt() {
         </div>
       </div>
 
-      <article className="mx-auto w-full max-w-2xl rounded-2xl border border-gray-200 bg-white p-8 print:border-0 print:p-0">
+      <article className="mx-auto w-full max-w-2xl rounded-2xl border border-gray-200 bg-white p-4 sm:p-8 print:border-0 print:p-0">
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-gray-200 pb-6">
           <div>
             <h1 className="text-xl font-extrabold">{gym.name}</h1>
@@ -58,7 +58,7 @@ export default function Receipt() {
           {rows.map(([k, v]) => (
             <div key={k} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
               <dt className="text-muted">{k}</dt>
-              <dd className="text-right font-medium">{v}</dd>
+              <dd className="wrap-anywhere text-right font-medium">{v}</dd>
             </div>
           ))}
         </dl>

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useApi } from '../lib/useApi.js';
+import { useDesktopWorkspace } from '../lib/useDesktopWorkspace.js';
 import { useWhatsApp } from '../lib/whatsapp.jsx';
 import { addDays, endsLabel, fmtDate, fmtDateTime, fmtTime, methodLabel, rupee, todayISO } from '../lib/format.js';
 import { Avatar, Button, Card, Chip, EmptyState, ErrorBlock, LoadingBlock, StatusChip, Tabs, cx, useToast } from '../components/ui.jsx';
@@ -13,9 +14,9 @@ const KIND_LABELS = { reminder: 'Renewal reminder', due: 'Fee pending', receipt:
 
 function Stat({ label, value, sub, tone }) {
   return (
-    <div className="min-w-0 flex-1 basis-40 rounded-xl bg-gray-50 px-4 py-3">
+    <div className="min-w-0 flex-1 basis-40 rounded-xl bg-gray-50 px-3 py-3 sm:px-4">
       <div className="text-xs font-medium text-muted">{label}</div>
-      <div className={cx('mt-0.5 text-lg font-extrabold', tone)}>{value}</div>
+      <div className={cx('mt-0.5 text-base font-extrabold wrap-anywhere sm:text-lg', tone)}>{value}</div>
       {sub ? <div className="text-xs text-muted">{sub}</div> : null}
     </div>
   );
@@ -32,9 +33,9 @@ function VisitGrid({ visits }) {
   }, [visits]);
   return (
     <div>
-      <div role="img" aria-label="Visits in the last 6 weeks" className="grid w-fit grid-cols-[repeat(14,minmax(0,1fr))] gap-1.5">
+      <div role="img" aria-label="Visits in the last 6 weeks" className="grid w-fit grid-cols-[repeat(14,minmax(0,1fr))] gap-1 sm:gap-1.5">
         {days.map((x) => (
-          <span key={x.d} title={`${fmtDate(x.d)}${x.on ? ' · visited' : ''}`} className={cx('size-5 rounded-[5px]', x.on ? 'bg-brand-600' : 'bg-gray-100')} />
+          <span key={x.d} title={`${fmtDate(x.d)}${x.on ? ' · visited' : ''}`} className={cx('size-3.5 rounded-[4px] sm:size-5 sm:rounded-[5px]', x.on ? 'bg-brand-600' : 'bg-gray-100')} />
         ))}
       </div>
       <p className="mt-2 text-xs text-muted">Last 6 weeks · each square is a day</p>
@@ -45,6 +46,7 @@ function VisitGrid({ visits }) {
 export default function MemberProfile() {
   const { id } = useParams();
   const { gym, isOwner } = useAuth();
+  const desktop = useDesktopWorkspace();
   const toast = useToast();
   const navigate = useNavigate();
   const wa = useWhatsApp();
@@ -117,7 +119,7 @@ export default function MemberProfile() {
           </div>
         </div>
 
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="mt-5 grid grid-cols-2 gap-2 sm:mt-6 sm:flex sm:flex-wrap sm:gap-3">
           <Stat label="Current plan" value={m.plan_name || 'None'} sub={m.plan_start ? `${fmtDate(m.plan_start)} – ${fmtDate(m.plan_end)}` : 'Add a plan to start'} />
           <Stat label="Plan ends" value={m.plan_end ? fmtDate(m.plan_end, { year: true }) : '—'} sub={endsLabel(m.plan_end)} tone={m.status === 'expired' ? 'text-red-700' : m.status === 'expiring' ? 'text-amber-700' : ''} />
           <Stat label="Pending fee" value={rupee(Math.max(0, m.due))} sub={m.due < 0 ? `${rupee(-m.due)} paid in advance` : m.due > 0 ? 'Collect at next visit' : 'All paid'} tone={m.due > 0 ? 'text-brand-700' : ''} />
@@ -141,7 +143,17 @@ export default function MemberProfile() {
         </div>
 
         {tab === 'plans' &&
-          (memberships.length ? (
+          (memberships.length && !desktop ? (
+            <ul className="divide-y divide-gray-100">
+              {memberships.map((ms) => (
+                <li key={ms.id} className="px-4 py-3">
+                  <div className="flex items-start justify-between gap-3 text-sm font-bold"><span className="wrap-anywhere">{ms.plan_name}</span><span>{rupee(ms.amount)}</span></div>
+                  <p className="mt-1 text-xs text-muted">{fmtDate(ms.start_date, { year: true })} – {fmtDate(ms.end_date, { year: true })}</p>
+                  {ms.discount ? <p className="mt-1 text-xs text-muted">{rupee(ms.price)} before {rupee(ms.discount)} discount</p> : null}
+                </li>
+              ))}
+            </ul>
+          ) : memberships.length ? (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-sm">
                 <thead>
@@ -174,7 +186,20 @@ export default function MemberProfile() {
           ))}
 
         {tab === 'payments' &&
-          (payments.length ? (
+          (payments.length && !desktop ? (
+            <ul className="divide-y divide-gray-100">
+              {payments.map((p) => (
+                <li key={p.id} className="px-4 py-3">
+                  <div className="flex items-start justify-between gap-3 text-sm font-bold"><span>{p.receipt_no}</span><span>{rupee(p.amount)}</span></div>
+                  <p className="mt-1 text-xs text-muted">{fmtDate(p.paid_on, { year: true })} · {methodLabel(p.method)}</p>
+                  <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+                    <Button variant="ghost" icon="message" onClick={() => wa.send('receipt', { payment_id: p.id })}>Send</Button>
+                    <Link to={`/app/payments/${p.id}/receipt`} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-brand-700"><Icon name="printer" className="size-4" /> Receipt</Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : payments.length ? (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-sm">
                 <thead>

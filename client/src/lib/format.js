@@ -6,6 +6,9 @@ export const num = (n) => inr.format(Number(n) || 0);
 
 const TZ = 'Asia/Kolkata';
 const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+const shortDate = new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', timeZone: 'UTC' });
+const fullDate = new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const clockTime = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: TZ });
 
 export const todayISO = () => ymd.format(new Date());
 
@@ -29,12 +32,13 @@ export function fmtDate(s, { year } = {}) {
   if (!s) return '—';
   const d = parseDay(s);
   const showYear = year ?? d.getUTCFullYear() !== new Date().getFullYear();
-  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', ...(showYear ? { year: 'numeric' } : {}), timeZone: 'UTC' });
+  return Number.isNaN(+d) ? 'Invalid Date' : (showYear ? fullDate : shortDate).format(d);
 }
 
 export function fmtTime(ts) {
   if (!ts) return '';
-  return new Date(ts).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: TZ });
+  const date = new Date(ts);
+  return Number.isNaN(+date) ? 'Invalid Date' : clockTime.format(date);
 }
 
 export function fmtDateTime(ts) {

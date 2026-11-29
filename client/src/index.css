@@ -64,9 +64,15 @@
 
 @media (max-width: 639px) {
   .site-hero {
-    --photo-overlay: linear-gradient(90deg, #10131bea, #10131b8a), linear-gradient(0deg, #10131b, transparent 55%);
-    background-position: center, center, 68% center;
+    --photo-overlay: linear-gradient(90deg, #10131bef, #10131b8f), linear-gradient(0deg, #10131b, transparent 60%);
+    background-image: var(--photo-overlay), url('/gym-floor-phone.webp');
+    background-position: center, center, 66% center;
   }
+}
+
+@media (width < 64rem) {
+  .workspace-phone-nav { padding-bottom: max(0.25rem, env(safe-area-inset-bottom)); }
+  .workspace-content { padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
 }
 
 .qr-print-sheet {

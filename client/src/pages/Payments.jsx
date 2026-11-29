@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useApi, useDebounced } from '../lib/useApi.js';
+import { useDesktopWorkspace } from '../lib/useDesktopWorkspace.js';
 import { useWhatsApp } from '../lib/whatsapp.jsx';
 import { METHODS, addDays, fmtDate, methodLabel, rupee, todayISO } from '../lib/format.js';
 import { Button, Card, ConfirmDialog, EmptyState, ErrorBlock, FilterPills, IconButton, Input, KpiCard, LoadingBlock, PageHeader, Pagination, SearchInput, Select, useToast } from '../components/ui.jsx';
@@ -28,6 +29,7 @@ function rangeFor(preset) {
 
 export default function Payments() {
   const { isOwner } = useAuth();
+  const desktop = useDesktopWorkspace();
   const toast = useToast();
   const wa = useWhatsApp();
   const [preset, setPreset] = useState('month');
@@ -90,14 +92,14 @@ export default function Payments() {
           ]}
         />
         {preset === 'custom' ? (
-          <div className="flex gap-2">
-            <Input type="date" aria-label="From" value={range.from} max={range.to} onChange={(e) => setRange({ ...range, from: e.target.value })} className="w-40" />
-            <Input type="date" aria-label="To" value={range.to} min={range.from} max={todayISO()} onChange={(e) => setRange({ ...range, to: e.target.value })} className="w-40" />
+          <div className="grid w-full grid-cols-2 gap-2 sm:w-auto">
+            <Input type="date" aria-label="From" value={range.from} max={range.to} onChange={(e) => setRange({ ...range, from: e.target.value })} className="min-w-0 sm:w-40" />
+            <Input type="date" aria-label="To" value={range.to} min={range.from} max={todayISO()} onChange={(e) => setRange({ ...range, to: e.target.value })} className="min-w-0 sm:w-40" />
           </div>
         ) : null}
       </div>
 
-      <section aria-label="Totals" className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3.5">
+      <section aria-label="Totals" className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))] sm:gap-3.5">
         <KpiCard label="Total collected" value={rupee(s?.total)} note={s ? `${s.count} payments · ${fmtDate(data.from)} – ${fmtDate(data.to)}` : ''} />
         <KpiCard label="UPI" value={rupee(s?.byMethod.upi)} />
         <KpiCard label="Cash" value={rupee(s?.byMethod.cash)} />
@@ -108,8 +110,8 @@ export default function Payments() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-4">
           <h2 className="font-extrabold">Payment history</h2>
           <div className="flex w-full gap-2 sm:w-auto">
-            <SearchInput value={q} onChange={setQ} placeholder="Member or receipt no." className="flex-1 sm:w-60" label="Search payments" />
-            <Select aria-label="Payment method" value={method} onChange={(e) => setMethod(e.target.value)} className="w-36">
+            <SearchInput value={q} onChange={setQ} placeholder="Member or receipt no." className="min-w-0 flex-1 sm:w-60" label="Search payments" />
+            <Select aria-label="Payment method" value={method} onChange={(e) => setMethod(e.target.value)} className="w-33 shrink-0 sm:w-36">
               <option value="">All methods</option>
               {METHODS.map((m) => (
                 <option key={m.value} value={m.value}>
@@ -125,6 +127,27 @@ export default function Payments() {
           <LoadingBlock />
         ) : !data.items.length ? (
           <EmptyState icon="rupee" title="No payments in this period" text="Payments you record will show up here." />
+        ) : !desktop ? (
+          <ul className="divide-y divide-gray-100">
+            {data.items.map((p) => (
+              <li key={p.id} className="px-4 py-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <Link to={`/app/members/${p.member_id}`} className="wrap-anywhere text-sm font-extrabold">{p.member_name}</Link>
+                    <p className="mt-1 text-xs text-muted">{fmtDate(p.paid_on)} · {methodLabel(p.method)} · {p.receipt_no}</p>
+                    {p.plan_name ? <p className="mt-1 text-xs wrap-anywhere text-muted">{p.plan_name}</p> : null}
+                    {p.note ? <p className="mt-1 text-xs wrap-anywhere text-muted">{p.note}</p> : null}
+                  </div>
+                  <span className="shrink-0 text-sm font-extrabold tabular-nums">{rupee(p.amount)}</span>
+                </div>
+                <div className="mt-2 flex items-center justify-end gap-1">
+                  <Link to={`/app/payments/${p.id}/receipt`} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-brand-700"><Icon name="printer" className="size-4" /> Receipt</Link>
+                  <IconButton icon="message" label={`Send receipt ${p.receipt_no} on WhatsApp`} className="size-11" onClick={() => wa.send('receipt', { payment_id: p.id })} />
+                  {isOwner ? <IconButton icon="trash" label={`Delete payment ${p.receipt_no}`} className="size-11 text-red-700" onClick={() => setToDelete(p)} /> : null}
+                </div>
+              </li>
+            ))}
+          </ul>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-sm">

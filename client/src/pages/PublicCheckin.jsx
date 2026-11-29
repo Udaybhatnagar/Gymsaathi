@@ -59,7 +59,6 @@ function CheckinForm({ gymPath }) {
                 <input
                   id="kiosk-phone"
                   ref={inputRef}
-                  autoFocus
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"

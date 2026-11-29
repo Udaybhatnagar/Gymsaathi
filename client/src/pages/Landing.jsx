@@ -64,6 +64,7 @@ function WalkthroughPlayer({ walkthrough }) {
   return (
     <div className="min-w-0">
       <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/20 bg-black shadow-2xl">
+        {!started ? <img src="/walkthrough/preview.webp" alt="" width="960" height="540" loading="lazy" decoding="async" className="absolute inset-0 block size-full object-cover" /> : null}
         <video
           ref={player}
           className="block size-full"
@@ -73,7 +74,6 @@ function WalkthroughPlayer({ walkthrough }) {
           controls={started}
           playsInline
           preload="none"
-          poster="/walkthrough/preview.webp"
           onError={() => setFailed(true)}
         >
           <a href={walkthrough.src}>Open the walkthrough video</a>
@@ -168,7 +168,7 @@ export default function Landing() {
   return (
     <div className="bg-ink text-white">
       <header className="border-b border-white/10">
-        <div className="mx-auto flex min-h-[76px] max-w-7xl items-center gap-2 px-4 max-[359px]:gap-1.5 max-[359px]:px-3 sm:gap-4 sm:px-8 lg:px-10">
+        <div className="mx-auto flex min-h-16 max-w-7xl items-center gap-2 px-4 max-[359px]:gap-1.5 max-[359px]:px-3 sm:min-h-[76px] sm:gap-4 sm:px-8 lg:px-10">
           <Logo light />
           <nav aria-label="Main" className="mx-auto hidden items-center gap-5 text-sm font-semibold text-slate-300 md:flex lg:gap-8">
             <a href="#walkthrough" className="hover:text-white">Walkthrough</a>
@@ -190,16 +190,16 @@ export default function Landing() {
 
       <main>
         <section className="site-photo site-hero">
-          <div className="mx-auto grid max-w-7xl px-5 pt-18 pb-14 sm:px-8 sm:pt-24 md:min-h-[600px] md:grid-cols-[1.65fr_1fr] md:items-center md:gap-6 md:py-20 lg:px-10">
+          <div className="mx-auto grid max-w-7xl px-5 pt-11 pb-9 sm:px-8 sm:pt-24 sm:pb-14 md:min-h-[600px] md:grid-cols-[1.65fr_1fr] md:items-center md:gap-6 md:py-20 lg:px-10">
             <div>
-              <p className="mb-5 font-bold tracking-[0.16em] text-signal uppercase">Gym management software</p>
-              <h1 className="max-w-[740px] font-display text-[clamp(3.15rem,8vw,7rem)] leading-[0.87] font-extrabold tracking-[-0.015em] uppercase">
+              <p className="mb-4 text-xs font-bold tracking-[0.16em] text-signal uppercase sm:mb-5 sm:text-base">Gym management software</p>
+              <h1 className="max-w-[740px] font-display text-[clamp(2.75rem,10vw,3.45rem)] leading-[0.91] font-extrabold tracking-[-0.015em] uppercase sm:text-[clamp(3.15rem,8vw,7rem)] sm:leading-[0.87]">
                 Run your gym.<br /><span className="text-signal">Build your business.</span>
               </h1>
-              <p className="mt-7 max-w-[470px] text-lg leading-relaxed text-slate-200">
+              <p className="mt-5 max-w-[470px] text-base leading-relaxed text-slate-200 sm:mt-7 sm:text-lg">
                 Manage memberships, collect fees and check members in from one dashboard built for Indian gyms.
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
+              <div className="mt-5 grid gap-2.5 min-[360px]:grid-cols-[auto_minmax(0,1fr)] sm:mt-8 sm:flex sm:flex-wrap sm:gap-3">
                 <Link to="/login?demo=1" className={primary}>Try the demo</Link>
                 <a href="#walkthrough" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-signal/60 bg-ink/25 px-4 font-bold text-signal transition hover:bg-signal/10 sm:px-5">
                   <Icon name="play" className="size-4 fill-current" /> Watch walkthrough

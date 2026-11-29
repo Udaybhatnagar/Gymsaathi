@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { useApi, useDebounced } from '../lib/useApi.js';
+import { useDesktopWorkspace } from '../lib/useDesktopWorkspace.js';
 import { useWhatsApp } from '../lib/whatsapp.jsx';
 import { endsLabel, fmtDate, rupee } from '../lib/format.js';
 import { Avatar, Button, Card, Chip, EmptyState, ErrorBlock, FilterPills, IconButton, LoadingBlock, PageHeader, Pagination, SearchInput, Select, StatusChip, cx } from '../components/ui.jsx';
@@ -10,8 +11,49 @@ import { DeleteMemberDialog, MemberFormModal } from '../components/MemberModals.
 const KIND_FOR_STATUS = { expiring: 'reminder', expired: 'winback', no_plan: 'winback', due: 'due' };
 const KIND_LABEL = { reminder: 'Send renewal reminder', winback: 'Invite back', due: 'Ask for pending fee' };
 
+function MemberCards({ items, selected, allOnPage, onToggle, onToggleAll, onEdit, onDelete }) {
+  return (
+    <>
+      <label className="flex min-h-11 items-center gap-3 border-b border-gray-100 px-4 text-sm font-semibold text-muted">
+        <input type="checkbox" checked={allOnPage} onChange={onToggleAll} className="size-4 accent-brand-600" />
+        Select this page
+      </label>
+      <ul className="divide-y divide-gray-100">
+        {items.map((member) => (
+          <li key={member.id} className={cx('px-4 py-3', selected.has(member.id) && 'bg-brand-50/50')}>
+            <div className="flex items-center gap-3">
+              <label className="-ml-2 grid size-9 shrink-0 place-items-center">
+                <input type="checkbox" aria-label={`Select ${member.name}`} checked={selected.has(member.id)} onChange={() => onToggle(member.id)} className="size-4 accent-brand-600" />
+              </label>
+              <Link to={`/app/members/${member.id}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5">
+                <Avatar name={member.name} className="size-8" />
+                <span className="min-w-0"><span className="block wrap-anywhere text-sm font-extrabold">{member.name}</span><span className="text-xs text-muted">{member.phone}</span></span>
+              </Link>
+              <StatusChip status={member.status} />
+            </div>
+            <div className="mt-1 flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-gray-700">{member.plan_name || 'No plan'}</p>
+                <p className="mt-0.5 text-xs text-muted">
+                  {member.plan_end ? `Ends ${fmtDate(member.plan_end)}` : `Joined ${fmtDate(member.joined_on)}`}
+                  {member.due > 0 ? <span className="ml-2 font-bold text-brand-700">{rupee(member.due)} due</span> : null}
+                </p>
+              </div>
+              <div className="ml-auto flex items-center gap-1">
+                <Button icon="edit" variant="secondary" size="sm" className="h-11" aria-label={`Edit ${member.name}`} onClick={() => onEdit(member)}>Edit</Button>
+                {onDelete ? <IconButton icon="trash" label={`Delete ${member.name}`} className="size-11 text-red-700" onClick={() => onDelete(member)} /> : null}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export default function Members() {
   const { isOwner } = useAuth();
+  const desktop = useDesktopWorkspace();
   const [params, setParams] = useSearchParams();
   const status = params.get('status') || 'all';
   const [q, setQ] = useState(params.get('search') || '');
@@ -97,8 +139,8 @@ export default function Members() {
               ]}
             />
             <div className="flex w-full gap-2 sm:w-auto">
-              <SearchInput value={q} onChange={setQ} placeholder="Name or phone" className="flex-1 sm:w-56" label="Search members" />
-              <Select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)} className="w-40">
+              <SearchInput value={q} onChange={setQ} placeholder="Name or phone" className="min-w-0 flex-1 sm:w-56" label="Search members" />
+              <Select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)} className="w-32 shrink-0 sm:w-40">
                 <option value="recent">Newest first</option>
                 <option value="name">Name A–Z</option>
                 <option value="ending">Ending soonest</option>
@@ -133,6 +175,9 @@ export default function Members() {
             text={status === 'all' && !search ? 'Add your first member to start tracking fees and attendance.' : 'Try another filter.'}
             action={status === 'all' && !search ? <Button icon="plus" onClick={() => setAddOpen(true)}>Add member</Button> : null}
           />
+        ) : !desktop ? (
+          <MemberCards items={items} selected={selected} allOnPage={allOnPage} onToggle={toggle} onToggleAll={toggleAll}
+            onEdit={setEditingMember} onDelete={isOwner ? setDeleteMember : undefined} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-sm">

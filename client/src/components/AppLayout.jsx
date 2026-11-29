@@ -2,7 +2,8 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { ROLES, initials } from '../lib/format.js';
-import { LoadingBlock, cx } from './ui.jsx';
+import { LoadingBlock, Modal, cx } from './ui.jsx';
+import { useDesktopWorkspace } from '../lib/useDesktopWorkspace.js';
 import Icon from './Icon.jsx';
 import { BrandMark, Logo } from './Brand.jsx';
 
@@ -19,10 +20,10 @@ const NAV = [
 
 const SIDEBAR_KEY = 'gs_sidebar_compact';
 
-function WorkspaceNav({ id, compact = false, onNavigate }) {
+function WorkspaceNav({ compact = false, onNavigate, items = NAV }) {
   return (
-    <nav id={id} aria-label="Workspace" className="flex flex-col gap-1">
-      {NAV.map(({ to, label, icon, end }) => (
+    <nav aria-label="Workspace" className="flex flex-col gap-1">
+      {items.map(({ to, label, icon, end }) => (
         <NavLink
           key={to}
           to={to}
@@ -40,6 +41,37 @@ function WorkspaceNav({ id, compact = false, onNavigate }) {
         </NavLink>
       ))}
     </nav>
+  );
+}
+
+function PhoneNav({ open, onOpen, onClose, moreActive }) {
+  return (
+    <>
+      <nav aria-label="Quick navigation" className="workspace-phone-nav no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-gray-200 bg-white px-1 pt-1 lg:hidden">
+        {NAV.slice(0, 4).map(({ to, label, icon, end }) => (
+          <NavLink key={to} to={to} end={end} className={({ isActive }) => cx(
+            'mx-0.5 flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-bold',
+            isActive ? 'bg-brand-50 text-brand-700' : 'text-muted',
+          )}>
+            <Icon name={icon} className="size-5" />
+            {label}
+          </NavLink>
+        ))}
+        <button type="button" aria-expanded={open} aria-haspopup="dialog" onClick={onOpen}
+          className={cx('mx-0.5 flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-bold', moreActive ? 'bg-brand-50 text-brand-700' : 'text-muted')}>
+          <Icon name="menu" className="size-5" />
+          More
+        </button>
+      </nav>
+      <Modal open={open} onClose={onClose} title="More tools" size="sm">
+        <div className="rounded-xl bg-ink p-2">
+          <WorkspaceNav items={NAV.slice(4)} onNavigate={onClose} />
+        </div>
+        <Link to="/app/attendance?kiosk=1" onClick={onClose} className="mt-3 flex min-h-11 items-center gap-3 rounded-xl border border-gray-200 px-3 text-sm font-bold text-brand-700">
+          <Icon name="qr" className="size-5" /> Check-in QR poster
+        </Link>
+      </Modal>
+    </>
   );
 }
 
@@ -98,8 +130,10 @@ export default function AppLayout() {
     }
   });
   const location = useLocation();
+  const desktop = useDesktopWorkspace();
 
   useEffect(() => setMenu(false), [location.pathname, location.search]);
+  useEffect(() => window.scrollTo(0, 0), [location.pathname]);
   useEffect(() => {
     try {
       localStorage.setItem(SIDEBAR_KEY, String(compact));
@@ -139,8 +173,8 @@ export default function AppLayout() {
           <span className={compact ? 'sr-only' : undefined}>Check-in QR</span>
         </Link>
       </aside>
-      <header className="no-print sticky top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex min-h-[68px] max-w-[1440px] items-center gap-3 px-4 max-[359px]:gap-2 max-[359px]:px-3 sm:px-7 lg:px-9">
+      <header className="no-print sticky top-0 z-30 border-b border-gray-200 bg-white lg:bg-white/95 lg:backdrop-blur">
+        <div className="mx-auto flex min-h-[60px] max-w-[1440px] items-center gap-3 px-4 max-[359px]:gap-2 max-[359px]:px-3 sm:px-7 lg:min-h-[68px] lg:px-9">
           <div className="lg:hidden"><Logo to="/app" /></div>
           <button
             type="button"
@@ -156,27 +190,12 @@ export default function AppLayout() {
           <span className="hidden truncate border-l border-gray-200 pl-3 text-sm font-bold text-gray-700 lg:block">{gym?.name}</span>
           <div className="ml-auto flex items-center gap-1">
             <UserMenu />
-            <button
-              type="button"
-              className="inline-flex size-10 items-center justify-center rounded-lg text-gray-700 hover:bg-gray-100 lg:hidden"
-              aria-label={menu ? 'Close navigation' : 'Open navigation'}
-              aria-expanded={menu}
-              aria-controls={menu ? 'mobile-workspace-nav' : undefined}
-              onClick={() => setMenu((m) => !m)}
-            >
-              <Icon name={menu ? 'x' : 'menu'} />
-            </button>
           </div>
         </div>
-        {menu ? (
-          <div className="max-h-[calc(100dvh-68px)] overflow-auto border-t border-white/10 bg-ink px-4 py-3 lg:hidden">
-            <WorkspaceNav id="mobile-workspace-nav" onNavigate={() => setMenu(false)} />
-          </div>
-        ) : null}
       </header>
-      <main className="mx-auto max-w-[1440px] px-4 pt-7 pb-16 sm:px-7 sm:pt-9 lg:px-9">
+      <main className="workspace-content mx-auto max-w-[1440px] px-4 pt-4 pb-16 sm:px-7 sm:pt-9 lg:px-9">
         {gym?.is_demo ? (
-          <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900">
+          <div className="no-print mb-4 flex items-center justify-between gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3 py-1 text-xs text-brand-900 sm:px-4 sm:text-sm">
             <p><strong>Demo gym</strong><span className="ml-2 text-muted">Read-only sample data</span></p>
             <button
               type="button"
@@ -184,7 +203,7 @@ export default function AppLayout() {
                 setExitingDemo(true);
                 logout();
               }}
-              className="font-bold text-brand-700 hover:underline"
+              className="min-h-10 shrink-0 px-1 font-bold text-brand-700 hover:underline"
             >
               Exit demo
             </button>
@@ -192,6 +211,8 @@ export default function AppLayout() {
         ) : null}
         <Suspense fallback={<LoadingBlock />}><Outlet /></Suspense>
       </main>
+      {!desktop ? <PhoneNav open={menu} onOpen={() => setMenu(true)} onClose={() => setMenu(false)}
+        moreActive={NAV.slice(4).some(({ to }) => location.pathname.startsWith(to))} /> : null}
     </div>
   );
 }
