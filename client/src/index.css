@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #e1e8ff;
+  --color-brand-200: #c1d0ff;
+  --color-brand-300: #a0b8ff;
+  --color-brand-500: #506eea;
+  --color-brand-600: #3454d1;
+  --color-brand-700: #2846bb;
+  --color-brand-800: #20388e;
+  --color-brand-900: #141b2e;
+  --color-ink: #10131b;
+  --color-signal: #deff78;
+
+  --color-canvas: #f4f6fa;
+  --color-muted: #5b6472;
+  --color-whatsapp: #15803d;
+  --color-whatsapp-dark: #166534;
+}
+
+@layer components {
+  .site-photo {
+    background: var(--photo-overlay), url('/gym-floor.jpg') center / cover no-repeat, #171b22;
+  }
+
+  .site-hero {
+    --photo-overlay: linear-gradient(90deg, #10131b 1%, #10131bf2 27%, #10131bbc 53%, #10131b28 100%),
+      linear-gradient(0deg, #10131b 1%, transparent 45%);
+    background-position: center, center, right 42%;
+  }
+
+  .auth-photo {
+    --photo-overlay: linear-gradient(0deg, #10131bf5 3%, #10131b44 70%), linear-gradient(120deg, #10131b9c, transparent 75%);
+  }
+
+  .workspace-banner {
+    background: radial-gradient(ellipse at 90% 5%, #2c3d69, transparent 58%), #141b2e;
+  }
+
+  .overview {
+    container: overview / inline-size;
+  }
+
+  @container overview (min-width: 54rem) {
+    .overview-main {
+      grid-template-columns: minmax(0, 1.75fr) minmax(17rem, 1fr);
+    }
+  }
+
+  @container overview (min-width: 62rem) {
+    .overview-detail {
+      grid-template-columns: minmax(0, 2.05fr) minmax(18rem, 1fr);
+    }
+  }
+
+  .auth-form input {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .site-hero {
+    --photo-overlay: linear-gradient(90deg, #10131bea, #10131b8a), linear-gradient(0deg, #10131b, transparent 55%);
+    background-position: center, center, 68% center;
+  }
+}
+
+.qr-print-sheet {
+  display: none;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-canvas text-gray-900 antialiased;
+  }
+  button,
+  [role='button'] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+}
+
+@media print {
+  .workspace-shell {
+    padding-left: 0 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+  body.print-poster > :not(.qr-print-sheet) {
+    display: none !important;
+  }
+  body.print-poster > .qr-print-sheet {
+    display: flex;
+    margin: 15mm auto 0;
+    border: 0;
+  }
+}

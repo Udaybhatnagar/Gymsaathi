@@ -1,0 +1,196 @@
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { useAuth } from '../lib/auth.jsx';
+import { ROLES, initials } from '../lib/format.js';
+import { LoadingBlock, cx } from './ui.jsx';
+import Icon from './Icon.jsx';
+import { BrandMark, Logo } from './Brand.jsx';
+
+const NAV = [
+  { to: '/app', label: 'Overview', icon: 'home', end: true },
+  { to: '/app/members', label: 'Members', icon: 'users' },
+  { to: '/app/payments', label: 'Payments', icon: 'wallet' },
+  { to: '/app/attendance', label: 'Attendance', icon: 'checkSquare' },
+  { to: '/app/leads', label: 'Leads', icon: 'target' },
+  { to: '/app/staff', label: 'Staff', icon: 'shield' },
+  { to: '/app/reports', label: 'Reports', icon: 'bars' },
+  { to: '/app/settings', label: 'Settings', icon: 'settings' },
+];
+
+const SIDEBAR_KEY = 'gs_sidebar_compact';
+
+function WorkspaceNav({ id, compact = false, onNavigate }) {
+  return (
+    <nav id={id} aria-label="Workspace" className="flex flex-col gap-1">
+      {NAV.map(({ to, label, icon, end }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={end}
+          onClick={onNavigate}
+          title={compact ? label : undefined}
+          className={({ isActive }) => cx(
+            'flex min-h-11 items-center rounded-xl text-sm font-semibold transition-colors',
+            compact ? 'justify-center' : 'gap-3 px-3',
+            isActive ? 'bg-signal text-ink' : 'text-slate-300 hover:bg-white/10 hover:text-white',
+          )}
+        >
+          <Icon name={icon} className="size-[18px] shrink-0" />
+          <span className={compact ? 'sr-only' : undefined}>{label}</span>
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+function UserMenu() {
+  const { user, logout } = useAuth();
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    const close = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false);
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, []);
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-label="Account options"
+        className="flex items-center gap-2.5 rounded-xl py-1 pr-2 pl-1 hover:bg-gray-100"
+      >
+        <span className="flex size-9 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-800">{initials(user?.name)}</span>
+        <span className="hidden text-left leading-tight lg:block">
+          <span className="block max-w-40 truncate text-sm font-semibold">{user?.name}</span>
+          <span className="block text-xs text-muted">{ROLES[user?.role]}</span>
+        </span>
+        <Icon name="chevronDown" className="size-4 text-gray-500" />
+      </button>
+      {open ? (
+        <div role="menu" className="absolute right-0 z-40 mt-2 w-56 rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg">
+          <Link role="menuitem" to="/app/settings" onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm hover:bg-gray-50">
+            <Icon name="settings" className="size-4 text-gray-500" /> Settings
+          </Link>
+          <Link role="menuitem" to="/app/attendance?kiosk=1" onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm hover:bg-gray-50">
+            <Icon name="qr" className="size-4 text-gray-500" /> Check-in QR poster
+          </Link>
+          <button role="menuitem" type="button" onClick={logout} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-red-700 hover:bg-red-50">
+            <Icon name="logout" className="size-4" /> Log out
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export default function AppLayout() {
+  const { gym, user, loading, logout } = useAuth();
+  const [menu, setMenu] = useState(false);
+  const [exitingDemo, setExitingDemo] = useState(false);
+  const [compact, setCompact] = useState(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const location = useLocation();
+
+  useEffect(() => setMenu(false), [location.pathname, location.search]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_KEY, String(compact));
+    } catch {
+      // The sidebar still works when storage is unavailable.
+    }
+  }, [compact]);
+
+  if (loading) return <LoadingBlock label="Opening your gym…" />;
+  if (exitingDemo) return <Navigate to="/" replace />;
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+
+  return (
+    <div
+      className="workspace-shell min-h-screen bg-canvas lg:pl-[var(--sidebar-width)] motion-safe:transition-[padding-left] motion-safe:duration-200"
+      style={{ '--sidebar-width': compact ? '4.75rem' : '15rem' }}
+    >
+      <aside
+        id="desktop-workspace-sidebar"
+        className="no-print fixed inset-y-0 left-0 z-40 hidden w-[var(--sidebar-width)] flex-col gap-6 overflow-x-hidden overflow-y-auto bg-ink px-3.5 py-5 lg:flex motion-safe:transition-[width] motion-safe:duration-200"
+      >
+        <div className={cx('flex min-h-10 items-center', compact ? 'justify-center' : 'px-2')}>
+          {compact ? (
+            <Link to="/app" aria-label="GymSaathi overview" className="shrink-0 rounded-xl">
+              <BrandMark className="size-12" />
+            </Link>
+          ) : <Logo light to="/app" />}
+        </div>
+        <WorkspaceNav compact={compact} />
+        <Link
+          to="/app/attendance?kiosk=1"
+          title={compact ? 'Check-in QR' : undefined}
+          className={cx('mt-auto flex min-h-11 items-center rounded-xl border border-white/12 text-sm font-semibold text-white hover:border-signal/60', compact ? 'justify-center' : 'gap-3 px-3')}
+        >
+          <Icon name="qr" className="size-5 shrink-0 text-signal" />
+          <span className={compact ? 'sr-only' : undefined}>Check-in QR</span>
+        </Link>
+      </aside>
+      <header className="no-print sticky top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex min-h-[68px] max-w-[1440px] items-center gap-3 px-4 max-[359px]:gap-2 max-[359px]:px-3 sm:px-7 lg:px-9">
+          <div className="lg:hidden"><Logo to="/app" /></div>
+          <button
+            type="button"
+            className="hidden size-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 text-gray-700 hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 lg:inline-flex"
+            aria-label={compact ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={compact ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-controls="desktop-workspace-sidebar"
+            aria-expanded={!compact}
+            onClick={() => setCompact((value) => !value)}
+          >
+            <Icon name={compact ? 'panelExpand' : 'panelCollapse'} className="size-5" />
+          </button>
+          <span className="hidden truncate border-l border-gray-200 pl-3 text-sm font-bold text-gray-700 lg:block">{gym?.name}</span>
+          <div className="ml-auto flex items-center gap-1">
+            <UserMenu />
+            <button
+              type="button"
+              className="inline-flex size-10 items-center justify-center rounded-lg text-gray-700 hover:bg-gray-100 lg:hidden"
+              aria-label={menu ? 'Close navigation' : 'Open navigation'}
+              aria-expanded={menu}
+              aria-controls={menu ? 'mobile-workspace-nav' : undefined}
+              onClick={() => setMenu((m) => !m)}
+            >
+              <Icon name={menu ? 'x' : 'menu'} />
+            </button>
+          </div>
+        </div>
+        {menu ? (
+          <div className="max-h-[calc(100dvh-68px)] overflow-auto border-t border-white/10 bg-ink px-4 py-3 lg:hidden">
+            <WorkspaceNav id="mobile-workspace-nav" onNavigate={() => setMenu(false)} />
+          </div>
+        ) : null}
+      </header>
+      <main className="mx-auto max-w-[1440px] px-4 pt-7 pb-16 sm:px-7 sm:pt-9 lg:px-9">
+        {gym?.is_demo ? (
+          <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900">
+            <p><strong>Demo gym</strong><span className="ml-2 text-muted">Read-only sample data</span></p>
+            <button
+              type="button"
+              onClick={() => {
+                setExitingDemo(true);
+                logout();
+              }}
+              className="font-bold text-brand-700 hover:underline"
+            >
+              Exit demo
+            </button>
+          </div>
+        ) : null}
+        <Suspense fallback={<LoadingBlock />}><Outlet /></Suspense>
+      </main>
+    </div>
+  );
+}
