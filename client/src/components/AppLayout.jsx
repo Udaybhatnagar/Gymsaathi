@@ -133,7 +133,9 @@ export default function AppLayout() {
   const desktop = useDesktopWorkspace();
 
   useEffect(() => setMenu(false), [location.pathname, location.search]);
-  useEffect(() => window.scrollTo(0, 0), [location.pathname]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
   useEffect(() => {
     try {
       localStorage.setItem(SIDEBAR_KEY, String(compact));
