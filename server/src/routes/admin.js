@@ -9,6 +9,7 @@ import { DEMO_LOGIN, DEMO_SLUG } from '../lib/demo.js';
 import { HttpError, badRequest, conflict, notFound, unauthorized } from '../lib/errors.js';
 import { DEFAULT_PLANS, slugify } from '../lib/gyms.js';
 import { rateLimit } from '../lib/rateLimit.js';
+import { trafficReport } from '../lib/websiteTraffic.js';
 import * as v from '../lib/validate.js';
 
 const router = Router();
@@ -56,6 +57,10 @@ router.use((req, _res, next) => {
 });
 
 router.get('/me', (_req, res) => res.json({ email: config.platformAdminEmail }));
+
+router.get('/traffic', async (req, res) => {
+  res.json(await trafficReport(req.query.range));
+});
 
 const gymSummary = `SELECT g.id, g.name, g.slug, g.city, g.plan_tier, g.platform_status, g.created_at,
         owner.name AS owner_name, COALESCE(owner.phone, g.phone) AS owner_phone, COALESCE(owner.email, g.email) AS owner_email,

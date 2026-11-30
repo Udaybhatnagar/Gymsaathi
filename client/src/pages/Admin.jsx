@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Logo } from '../components/Brand.jsx';
 import Icon from '../components/Icon.jsx';
 import QrImage from '../components/QrImage.jsx';
+import AdminTraffic from '../components/AdminTraffic.jsx';
 import { BillingForm, CopyButton, CredentialsDialog, GymForm } from '../components/AdminDialogs.jsx';
 import { Avatar, Button, Card, CardHeader, Chip, ConfirmDialog, EmptyState, ErrorBlock, FilterPills, Input, KpiCard, LoadingBlock, SearchInput, useToast } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
@@ -23,6 +24,10 @@ const RESTORE = { label: 'Restore from archive', text: 'The gym returns to the d
 const FILTERS = [
   { value: 'all', label: 'All gyms' }, { value: 'due', label: 'Payment due' },
   { value: 'active', label: 'Active' }, { value: 'suspended', label: 'Suspended' }, { value: 'archived', label: 'Archived' },
+];
+const SECTIONS = [
+  { value: 'gyms', label: 'Gym directory' },
+  { value: 'traffic', label: 'Website traffic' },
 ];
 
 function request(path, options) {
@@ -254,12 +259,16 @@ function GymDetails({ data, overview, onAction, onBack }) {
 
 function AdminWorkspace({ admin, onExpired }) {
   const toast = useToast();
+  const [section, setSection] = useState('gyms');
   const [revision, setRevision] = useState(0);
+  const [trafficRevision, setTrafficRevision] = useState(0);
+  const [range, setRange] = useState('week');
   const [selected, setSelected] = useState(null);
   const [dialog, setDialog] = useState(null);
   const [confirming, setConfirming] = useState(false);
   const overview = useAdminData('/gyms', revision, onExpired);
   const detail = useAdminData(selected === null ? null : `/gyms/${selected}`, revision, onExpired);
+  const traffic = useAdminData(section === 'traffic' ? `/traffic?range=${range}` : null, trafficRevision, onExpired);
   const reload = () => setRevision((v) => v + 1);
   const close = () => setDialog(null);
 
@@ -339,11 +348,18 @@ function AdminWorkspace({ admin, onExpired }) {
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-9">
-        {activeError ? <ErrorBlock error={activeError} onRetry={reload} /> : !data || (selected !== null && !detail.data) ? <LoadingBlock /> : selected === null ? (
-          <Directory overview={data} onOpen={setSelected} onAdd={() => setDialog({ kind: 'add' })} />
-        ) : (
-          <GymDetails overview={data} data={detail.data} onAction={setDialog} onBack={() => setSelected(null)} />
-        )}
+        <div className="mb-4">
+          <FilterPills options={SECTIONS} value={section} onChange={setSection} label="Platform admin sections" />
+        </div>
+        <div hidden={section !== 'gyms'}>
+          {activeError ? <ErrorBlock error={activeError} onRetry={reload} /> : !data || (selected !== null && !detail.data) ? <LoadingBlock /> : selected === null ? (
+            <Directory overview={data} onOpen={setSelected} onAdd={() => setDialog({ kind: 'add' })} />
+          ) : (
+            <GymDetails overview={data} data={detail.data} onAction={setDialog} onBack={() => setSelected(null)} />
+          )}
+        </div>
+        {section === 'traffic' ? <AdminTraffic report={traffic} range={range} onRange={setRange}
+          onReload={() => setTrafficRevision((current) => current + 1)} /> : null}
       </main>
       {dialog && data ? <>
         {['add', 'edit'].includes(dialog.kind) ? <GymForm gym={dialog.gym} plans={data.plans} today={data.today} onSave={saveGym} onClose={close} /> : null}

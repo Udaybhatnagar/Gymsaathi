@@ -31,7 +31,7 @@ export function setUnauthorizedHandler(fn) {
 }
 
 /** fetch wrapper: JSON in/out, adds the login token, turns errors into ApiError. */
-export async function api(path, { method = 'GET', body, query, signal, useGymSession = true } = {}) {
+export async function api(path, { method = 'GET', body, query, signal, keepalive, useGymSession = true } = {}) {
   let url = `/api${path}`;
   if (query) {
     const qs = new URLSearchParams();
@@ -46,7 +46,7 @@ export async function api(path, { method = 'GET', body, query, signal, useGymSes
 
   let res;
   try {
-    res = await fetch(url, { method, headers, signal, body: body !== undefined ? JSON.stringify(body) : undefined });
+    res = await fetch(url, { method, headers, signal, keepalive, body: body !== undefined ? JSON.stringify(body) : undefined });
   } catch (error) {
     if (signal?.aborted) throw error;
     throw new ApiError(0, 'Cannot reach the server. Check your internet connection.');
@@ -61,7 +61,7 @@ export async function api(path, { method = 'GET', body, query, signal, useGymSes
 }
 
 api.get = (path, query, options) => api(path, { ...options, query });
-api.post = (path, body) => api(path, { method: 'POST', body: body ?? {} });
+api.post = (path, body, options) => api(path, { ...options, method: 'POST', body: body ?? {} });
 api.put = (path, body) => api(path, { method: 'PUT', body: body ?? {} });
 api.patch = (path, body) => api(path, { method: 'PATCH', body: body ?? {} });
 api.del = (path) => api(path, { method: 'DELETE' });

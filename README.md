@@ -14,6 +14,7 @@ staff, reports and WhatsApp reminders with a UPI payment link. Multi-tenant: one
 | **Landing page** (`/`) | Marketing site: features, pricing, FAQ, sign-up |
 | **Log in** | Gym owners use credentials issued by the platform admin |
 | **Platform admin** (`/admin`) | Provision gyms, issue temporary owner passwords, manage subscription invoices, open WhatsApp reminders, and suspend, restore or archive gym access |
+| **Website traffic** (inside platform admin) | Count public website visitors, visits and page views by date, with a breakdown by page category |
 | **Overview** (`/app`) | Money to collect this week, today's collection, renewal rate, open enquiries, member table with quick actions, live check-ins, dropout alerts, monthly collection chart |
 | **Members** | Search, filters (active / expiring / expired / fee pending / no plan), bulk WhatsApp, add/edit, profile with plans, payments, visit grid, message history |
 | **Payments** | Date ranges, method filter, totals, receipt numbers, printable receipts, WhatsApp receipts |

@@ -6,10 +6,16 @@ import { DEMO_READ_ONLY, DEMO_SLUG } from '../lib/demo.js';
 import { memberStatus } from '../lib/members.js';
 import { recordCheckIn } from '../lib/checkins.js';
 import { rateLimit } from '../lib/rateLimit.js';
+import { recordPageView } from '../lib/websiteTraffic.js';
 import * as v from '../lib/validate.js';
 
-// Pages anyone can open without logging in: the UPI pay page and the QR check-in kiosk.
+// Public pages and their website visit counter.
 const router = Router();
+
+router.post('/traffic', rateLimit(180, 60_000), async (req, res) => {
+  await recordPageView(req.body ?? {});
+  res.status(204).end();
+});
 
 async function gymBySlug(slug) {
   const { rows } = await query("SELECT id, name, slug, city, phone, upi_id FROM gyms WHERE slug = $1 AND platform_status = 'active'", [String(slug)]);
