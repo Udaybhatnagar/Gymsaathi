@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { query, tx } from '../db.js';
 import { activeGymScope, requireAuth, requireRole, requireSession } from '../middleware/auth.js';
+import { assertStaffAccess, requireStaffAccess } from '../lib/staffAccess.js';
 import { addDays, daysBetween, today as todayIST } from '../lib/dates.js';
 import { badRequest, conflict, notFound, unauthorized } from '../lib/errors.js';
 import {
@@ -166,11 +167,12 @@ router.get('/', requireSession, async (req, res) => {
 router.use(requireAuth);
 
 // Create a member, optionally with a first plan and payment.
-router.post('/', async (req, res) => {
+router.post('/', requireStaffAccess('manage_members'), async (req, res) => {
   const gymId = req.user.gymId;
   const today = todayIST();
   const f = memberFields(req.body || {});
   const pf = planFields(req.body || {});
+  if (pf.payAmount > 0) assertStaffAccess(req.user, 'record_payments');
 
   const result = await tx(async (db) => {
     await checkTrainer(db, gymId, f.trainer_id);
@@ -239,7 +241,7 @@ router.get('/:id', async (req, res) => {
   });
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireStaffAccess('manage_members'), async (req, res) => {
   const gymId = req.user.gymId;
   const id = v.idParam(req.params.id);
   const f = memberFields(req.body || {});
@@ -248,9 +250,11 @@ router.put('/:id', async (req, res) => {
     await checkTrainer(db, gymId, f.trainer_id);
     const { rowCount } = await db.query(
       `UPDATE members SET name = $3, phone = $4, email = $5, gender = $6, dob = $7, address = $8,
-              emergency_contact = $9, joined_on = COALESCE($10::date, joined_on), trainer_id = $11, notes = $12
+              emergency_contact = $9, joined_on = COALESCE($10::date, joined_on),
+              trainer_id = CASE WHEN $13 THEN $11 ELSE trainer_id END, notes = $12
         WHERE id = $1 AND gym_id = $2`,
-      [id, gymId, f.name, f.phone, f.email, f.gender, f.dob, f.address, f.emergency_contact, f.joined_on, f.trainer_id, f.notes],
+      [id, gymId, f.name, f.phone, f.email, f.gender, f.dob, f.address, f.emergency_contact, f.joined_on, f.trainer_id, f.notes,
+        req.body?.trainer_id !== undefined],
     );
     if (!rowCount) throw notFound('Member');
     if (edit != null) await editMembership(db, { gymId, memberId: id, userId: req.user.id }, edit);
@@ -266,11 +270,12 @@ router.delete('/:id', requireRole('owner'), async (req, res) => {
 });
 
 // Renew or add a plan (with an optional payment in the same step).
-router.post('/:id/memberships', async (req, res) => {
+router.post('/:id/memberships', requireStaffAccess('manage_members'), async (req, res) => {
   const gymId = req.user.gymId;
   const id = v.idParam(req.params.id);
   const today = todayIST();
   const pf = planFields(req.body || {});
+  if (pf.payAmount > 0) assertStaffAccess(req.user, 'record_payments');
   if (!pf.planId) throw badRequest('Choose a plan.');
 
   const result = await tx(async (db) => {

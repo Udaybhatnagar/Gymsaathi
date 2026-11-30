@@ -67,6 +67,8 @@ if (existsSync(clientDist)) {
 app.use(errorHandler);
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  // Add this column before accepting requests from clients with staff switches.
+  await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS staff_permissions TEXT[]');
   app.listen(config.port, () => {
     console.log(`GymSaathi API running on http://localhost:${config.port}`);
   });

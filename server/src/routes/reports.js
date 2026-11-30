@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { requireStaffAccess } from '../lib/staffAccess.js';
 import { query } from '../db.js';
 import { currentMonth, monthRange, today as todayIST } from '../lib/dates.js';
 import * as v from '../lib/validate.js';
@@ -6,7 +7,7 @@ import * as v from '../lib/validate.js';
 const router = Router();
 
 // Monthly business report: money, members, renewals, attendance and enquiries.
-router.get('/', async (req, res) => {
+router.get('/', requireStaffAccess('view_reports'), async (req, res) => {
   const gymId = req.user.gymId;
   const today = todayIST();
   const month = v.month(req.query.month, 'Month') || currentMonth();

@@ -38,7 +38,9 @@ function Section({ title, text, children, footer }) {
 
 /* ---------- Gym profile ---------- */
 function GymTab({ settings, onSaved }) {
-  const { isOwner, setGym } = useAuth();
+  const { can, setGym } = useAuth();
+  const canEditProfile = can('edit_gym_details');
+  const canEditUpi = can('change_upi_id');
   const toast = useToast();
   const g = settings.gym;
   const [form, setForm] = useState({ name: g.name || '', phone: g.phone || '', email: g.email || '', address: g.address || '', city: g.city || '', upi_id: g.upi_id || '', gstin: g.gstin || '' });
@@ -51,7 +53,10 @@ function GymTab({ settings, onSaved }) {
     setSaving(true);
     setError(null);
     try {
-      const r = await api.put('/settings/gym', form);
+      const { upi_id, ...profile } = form;
+      const r = await api.put('/settings/gym', {
+        ...(canEditProfile ? profile : {}), ...(canEditUpi ? { upi_id } : {}),
+      });
       setGym(r.gym);
       toast('Gym details saved');
       onSaved();
@@ -67,17 +72,17 @@ function GymTab({ settings, onSaved }) {
       <Section
         title="Gym details"
         text="Shown on receipts, WhatsApp messages and the payment page."
-        footer={isOwner ? <Button onClick={save} loading={saving}>Save details</Button> : null}
+        footer={canEditProfile || canEditUpi ? <Button onClick={save} loading={saving}>Save details</Button> : null}
       >
         {error ? <div className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{error}</div> : null}
-        <fieldset disabled={!isOwner} className="grid gap-4 sm:grid-cols-2">
-          <Input label="Gym name" value={form.name} onChange={set('name')} />
-          <Input label="Gym phone" value={form.phone} onChange={set('phone')} inputMode="tel" />
-          <Input label="Email" type="email" value={form.email} onChange={set('email')} />
-          <Input label="City" value={form.city} onChange={set('city')} />
-          <Input label="Address" value={form.address} onChange={set('address')} className="sm:col-span-2" />
-          <Input label="UPI ID for payments" value={form.upi_id} onChange={set('upi_id')} placeholder="yourgym@okhdfcbank" hint="Members pay to this UPI ID from the payment link in reminders" />
-          <Input label="GSTIN (optional)" value={form.gstin} onChange={set('gstin')} placeholder="09ABCDE1234F1Z5" hint="Printed on receipts" />
+        <fieldset className="grid gap-4 sm:grid-cols-2">
+          <Input disabled={!canEditProfile} label="Gym name" value={form.name} onChange={set('name')} />
+          <Input disabled={!canEditProfile} label="Gym phone" value={form.phone} onChange={set('phone')} inputMode="tel" />
+          <Input disabled={!canEditProfile} label="Email" type="email" value={form.email} onChange={set('email')} />
+          <Input disabled={!canEditProfile} label="City" value={form.city} onChange={set('city')} />
+          <Input disabled={!canEditProfile} label="Address" value={form.address} onChange={set('address')} className="sm:col-span-2" />
+          <Input disabled={!canEditUpi} label="UPI ID for payments" value={form.upi_id} onChange={set('upi_id')} placeholder="yourgym@okhdfcbank" hint="Members pay to this UPI ID from the payment link in reminders" />
+          <Input disabled={!canEditProfile} label="GSTIN (optional)" value={form.gstin} onChange={set('gstin')} placeholder="09ABCDE1234F1Z5" hint="Printed on receipts" />
         </fieldset>
       </Section>
       <Section title="Your public links" text="Share these with members. No login needed.">
@@ -169,7 +174,8 @@ function PlanModal({ open, plan, onClose, onSaved }) {
 }
 
 function PlansTab() {
-  const { isOwner } = useAuth();
+  const { can } = useAuth();
+  const canManagePlans = can('manage_plans');
   const toast = useToast();
   const { data, loading, error, reload } = useApi('/plans', { all: 1 });
   const [modal, setModal] = useState(undefined);
@@ -194,7 +200,7 @@ function PlansTab() {
   if (error) return <ErrorBlock error={error} onRetry={reload} />;
   if (loading && !data) return <LoadingBlock />;
   return (
-    <Section title="Membership plans" text="The plans members can buy. Archived plans stay in history." footer={isOwner ? <Button icon="plus" onClick={() => setModal(null)}>New plan</Button> : null}>
+    <Section title="Membership plans" text="The plans members can buy. Archived plans stay in history." footer={canManagePlans ? <Button icon="plus" onClick={() => setModal(null)}>New plan</Button> : null}>
       {data.items.length ? (
         <ul className="-my-2 divide-y divide-gray-100">
           {data.items.map((p) => (
@@ -208,7 +214,7 @@ function PlansTab() {
                 </div>
               </div>
               <div className="text-lg font-extrabold">{rupee(p.price)}</div>
-              {isOwner ? (
+              {canManagePlans ? (
                 <div className="flex gap-1">
                   {p.active ? (
                     <>

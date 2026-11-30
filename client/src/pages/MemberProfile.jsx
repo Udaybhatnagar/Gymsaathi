@@ -45,7 +45,7 @@ function VisitGrid({ visits }) {
 
 export default function MemberProfile() {
   const { id } = useParams();
-  const { gym, isOwner } = useAuth();
+  const { gym, isOwner, can } = useAuth();
   const desktop = useDesktopWorkspace();
   const toast = useToast();
   const navigate = useNavigate();
@@ -98,7 +98,6 @@ export default function MemberProfile() {
                     <Icon name="phone" className="size-4" /> {m.phone}
                   </a>
                 )}
-                {m.trainer_name ? <span>Trainer: {m.trainer_name}</span> : null}
                 <span>Member since {fmtDate(m.joined_on, { year: true })}</span>
               </div>
             </div>
@@ -107,15 +106,15 @@ export default function MemberProfile() {
             <Button variant="whatsapp" icon="message" loading={wa.busy} onClick={() => wa.send(messageKind, { member_ids: [m.id] })}>
               {messageKind === 'due' ? 'Ask for fee' : messageKind === 'winback' ? 'Invite back' : 'Send reminder'}
             </Button>
-            <Button icon="refresh" onClick={() => setModal('renew')}>
+            {can('manage_members') ? <Button icon="refresh" onClick={() => setModal('renew')}>
               Renew plan
-            </Button>
-            <Button variant="secondary" icon="rupee" onClick={() => setModal('pay')}>
+            </Button> : null}
+            {can('record_payments') ? <Button variant="secondary" icon="rupee" onClick={() => setModal('pay')}>
               Record payment
-            </Button>
-            <Button variant="secondary" icon="check" loading={busy} disabled={checkedInToday} onClick={checkIn}>
+            </Button> : null}
+            {can('manage_attendance') ? <Button variant="secondary" icon="check" loading={busy} disabled={checkedInToday} onClick={checkIn}>
               {checkedInToday ? 'Checked in' : 'Check in'}
-            </Button>
+            </Button> : null}
           </div>
         </div>
 
@@ -182,7 +181,7 @@ export default function MemberProfile() {
               </table>
             </div>
           ) : (
-            <EmptyState icon="calendar" title="No plan yet" text="Add a plan to start tracking this member's fees." action={<Button onClick={() => setModal('renew')}>Add plan</Button>} />
+            <EmptyState icon="calendar" title="No plan yet" text="Add a plan to start tracking this member's fees." action={can('manage_members') ? <Button onClick={() => setModal('renew')}>Add plan</Button> : null} />
           ))}
 
         {tab === 'payments' &&
@@ -234,7 +233,7 @@ export default function MemberProfile() {
               </table>
             </div>
           ) : (
-            <EmptyState icon="rupee" title="No payments yet" action={<Button onClick={() => setModal('pay')}>Record payment</Button>} />
+            <EmptyState icon="rupee" title="No payments yet" action={can('record_payments') ? <Button onClick={() => setModal('pay')}>Record payment</Button> : null} />
           ))}
 
         {tab === 'visits' && (
@@ -292,7 +291,6 @@ export default function MemberProfile() {
                 ['Address', m.address],
                 ['Emergency contact', m.emergency_contact],
                 ['Joined on', fmtDate(m.joined_on, { year: true })],
-                ['Trainer', m.trainer_name],
               ].map(([k, val]) => (
                 <div key={k}>
                   <dt className="text-xs font-medium text-muted">{k}</dt>
@@ -305,9 +303,9 @@ export default function MemberProfile() {
               </div>
             </dl>
             <div className="mt-6 flex flex-wrap gap-2">
-              <Button variant="secondary" icon="edit" onClick={() => setModal('edit')}>
+              {can('manage_members') ? <Button variant="secondary" icon="edit" onClick={() => setModal('edit')}>
                 Edit details
-              </Button>
+              </Button> : null}
               {isOwner ? (
                 <Button variant="ghost" icon="trash" className="text-red-700 hover:bg-red-50" onClick={() => setModal('delete')}>
                   Delete member

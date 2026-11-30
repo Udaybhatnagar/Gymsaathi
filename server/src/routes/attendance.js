@@ -3,6 +3,7 @@ import { query } from '../db.js';
 import { today as todayIST, addDays } from '../lib/dates.js';
 import { notFound, unauthorized } from '../lib/errors.js';
 import { activeGymScope, requireAuth, requireSession } from '../middleware/auth.js';
+import { requireStaffAccess } from '../lib/staffAccess.js';
 import { latestPlan, recordCheckIn } from '../lib/checkins.js';
 import { memberStatus } from '../lib/members.js';
 import * as v from '../lib/validate.js';
@@ -58,7 +59,7 @@ router.get('/', requireSession, async (req, res) => {
 });
 
 // Front-desk check-in
-router.post('/', requireAuth, async (req, res) => {
+router.post('/', requireAuth, requireStaffAccess('manage_attendance'), async (req, res) => {
   const gymId = req.user.gymId;
   const today = todayIST();
   const memberId = v.int(req.body?.member_id, 'Member', { required: true, min: 1 });
@@ -72,7 +73,7 @@ router.post('/', requireAuth, async (req, res) => {
   });
 });
 
-router.delete('/:id', requireAuth, async (req, res) => {
+router.delete('/:id', requireAuth, requireStaffAccess('manage_attendance'), async (req, res) => {
   const id = v.idParam(req.params.id);
   const { rowCount } = await query('DELETE FROM attendance WHERE id = $1 AND gym_id = $2', [id, req.user.gymId]);
   if (!rowCount) throw notFound('Check-in');

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { query } from '../db.js';
-import { requireRole } from '../middleware/auth.js';
+import { requireStaffAccess } from '../lib/staffAccess.js';
 import { notFound } from '../lib/errors.js';
 import * as v from '../lib/validate.js';
 
@@ -27,7 +27,7 @@ function planBody(b) {
   };
 }
 
-router.post('/', requireRole('owner'), async (req, res) => {
+router.post('/', requireStaffAccess('manage_plans'), async (req, res) => {
   const p = planBody(req.body || {});
   const { rows } = await query(
     'INSERT INTO plans (gym_id, name, duration_days, price, description, active) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
@@ -36,7 +36,7 @@ router.post('/', requireRole('owner'), async (req, res) => {
   res.status(201).json(rows[0]);
 });
 
-router.put('/:id', requireRole('owner'), async (req, res) => {
+router.put('/:id', requireStaffAccess('manage_plans'), async (req, res) => {
   const id = v.idParam(req.params.id);
   const p = planBody(req.body || {});
   const { rows } = await query(
@@ -49,7 +49,7 @@ router.put('/:id', requireRole('owner'), async (req, res) => {
 });
 
 // Plans are archived, not deleted, so past memberships keep their history.
-router.delete('/:id', requireRole('owner'), async (req, res) => {
+router.delete('/:id', requireStaffAccess('manage_plans'), async (req, res) => {
   const id = v.idParam(req.params.id);
   const { rowCount } = await query('UPDATE plans SET active = false WHERE id = $1 AND gym_id = $2', [id, req.user.gymId]);
   if (!rowCount) throw notFound('Plan');

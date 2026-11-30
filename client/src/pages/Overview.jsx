@@ -198,7 +198,6 @@ function AttendancePanel({ checkins }) {
                 <Link to={`/app/members/${visit.member_id}`} className="block truncate text-sm font-bold hover:text-brand-700">{visit.name}</Link>
                 <p className="truncate text-xs text-muted">
                   {endsLabel(visit.plan_end).startsWith('Ends in') || !visit.plan_end ? visit.plan_name || 'No plan' : endsLabel(visit.plan_end)}
-                  {visit.trainer_name ? ` · ${visit.trainer_name}` : ''}
                 </p>
               </div>
               <div className="shrink-0 text-right text-xs text-muted">

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
+import { useAuth } from '../lib/auth.jsx';
 import { useApi, useDebounced } from '../lib/useApi.js';
 import { METHODS, addDays, daysBetween, fmtDate, rupee, todayISO } from '../lib/format.js';
 import { Avatar, Button, ConfirmDialog, Input, Modal, Select, StatusChip, Textarea, useToast } from './ui.jsx';
@@ -12,13 +13,10 @@ function usePlans(enabled = true) {
   return data?.items || NONE;
 }
 
-function useTrainers(enabled) {
-  const { data } = useApi('/staff', undefined, { enabled });
-  return useMemo(() => (data?.items || NONE).filter((u) => u.active && u.role === 'trainer'), [data]);
-}
-
 /** Plan + first payment fields, shared by Add member, Renew and Convert enquiry. */
 function PlanFields({ plans, value, onChange, showStart = true }) {
+  const { can } = useAuth();
+  const canRecordPayment = can('record_payments');
   const plan = plans.find((p) => String(p.id) === String(value.plan_id));
   const amountDue = plan ? Math.max(0, plan.price - (Number(value.discount) || 0)) : 0;
   const set = (k) => (e) => onChange({ ...value, [k]: e.target.value });
@@ -27,11 +25,11 @@ function PlanFields({ plans, value, onChange, showStart = true }) {
   const prev = useRef('');
   useEffect(() => {
     const key = `${value.plan_id}|${value.discount}`;
-    if (plan && prev.current !== key) {
+    if (canRecordPayment && plan && prev.current !== key) {
       prev.current = key;
       onChange({ ...value, amount: String(amountDue) });
     }
-  }, [plan, value, amountDue, onChange]);
+  }, [plan, value, amountDue, onChange, canRecordPayment]);
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -47,6 +45,7 @@ function PlanFields({ plans, value, onChange, showStart = true }) {
         <>
           {showStart ? <Input label="Start date" type="date" value={value.start_date} onChange={set('start_date')} hint={value.start_date ? `Ends ${fmtDate(addDays(value.start_date, plan.duration_days - 1), { year: true })}` : ''} /> : null}
           <Input label="Discount" type="number" min="0" max={plan.price} prefix="₹" value={value.discount} onChange={set('discount')} />
+          {canRecordPayment ? <>
           <Input label="Amount paid now" type="number" min="0" prefix="₹" value={value.amount} onChange={set('amount')} hint={Number(value.amount) < amountDue ? `${rupee(amountDue - (Number(value.amount) || 0))} will show as pending` : `Total ${rupee(amountDue)}`} />
           <Select label="Paid by" value={value.method} onChange={set('method')}>
             {METHODS.map((m) => (
@@ -55,28 +54,29 @@ function PlanFields({ plans, value, onChange, showStart = true }) {
               </option>
             ))}
           </Select>
+          </> : null}
         </>
       ) : null}
     </div>
   );
 }
 
-const planPayload = (v) => ({
+const planPayload = (v, canRecordPayment) => ({
   plan_id: v.plan_id || undefined,
   start_date: v.start_date || undefined,
   discount: v.discount || 0,
-  payment: Number(v.amount) > 0 ? { amount: Number(v.amount), method: v.method } : undefined,
+  payment: canRecordPayment && Number(v.amount) > 0 ? { amount: Number(v.amount), method: v.method } : undefined,
 });
 
 /* ---------- Add / edit member ---------- */
-const BLANK_MEMBER = { name: '', phone: '', gender: '', dob: '', email: '', address: '', emergency_contact: '', trainer_id: '', notes: '', joined_on: '' };
+const BLANK_MEMBER = { name: '', phone: '', gender: '', dob: '', email: '', address: '', emergency_contact: '', notes: '', joined_on: '' };
 const CURRENT_PLAN = 'current';
 
 export function MemberFormModal({ open, onClose, member, onSaved }) {
   const toast = useToast();
+  const { can } = useAuth();
   const editing = Boolean(member);
   const plans = usePlans(open);
-  const trainers = useTrainers(open);
   const [form, setForm] = useState(BLANK_MEMBER);
   const [plan, setPlan] = useState({ plan_id: '', start_date: todayISO(), discount: '0', amount: '', method: 'upi' });
   const [saving, setSaving] = useState(false);
@@ -102,7 +102,7 @@ export function MemberFormModal({ open, onClose, member, onSaved }) {
     setSaving(true);
     setError(null);
     try {
-      const body = { ...form, trainer_id: form.trainer_id || null };
+      const body = { ...form };
       if (editing && (firstPlan || (hasPlan && plan.start_date !== member.plan_start))) {
         body.membership = {
           id: member.membership_id ?? null,
@@ -112,7 +112,7 @@ export function MemberFormModal({ open, onClose, member, onSaved }) {
       }
       const res = editing
         ? await api.put(`/members/${member.id}`, body)
-        : await api.post('/members', { ...body, joined_on: plan.start_date, ...planPayload(plan) });
+        : await api.post('/members', { ...body, joined_on: plan.start_date, ...planPayload(plan, can('record_payments')) });
       toast(editing ? 'Member updated' : `${form.name} added`);
       onSaved?.(res);
       onClose();
@@ -165,14 +165,6 @@ export function MemberFormModal({ open, onClose, member, onSaved }) {
           </Select>
           <Input label="Date of birth" type="date" value={form.dob} onChange={set('dob')} />
           <Input label="Email" type="email" value={form.email} onChange={set('email')} />
-          <Select label="Trainer" value={form.trainer_id} onChange={set('trainer_id')}>
-            <option value="">No trainer</option>
-            {trainers.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </Select>
           <Input label="Address" value={form.address} onChange={set('address')} className="sm:col-span-2" />
           <Input label="Emergency contact" value={form.emergency_contact} onChange={set('emergency_contact')} placeholder="Name and number" />
           <Textarea label="Notes" value={form.notes} onChange={set('notes')} rows={2} placeholder="Injuries, goals, batch timing…" className="sm:col-span-2" />
@@ -251,6 +243,7 @@ export function DeleteMemberDialog({ member, onClose, onDeleted }) {
 /* ---------- Renew / add plan ---------- */
 export function RenewModal({ open, onClose, member, nextStart, onSaved }) {
   const toast = useToast();
+  const { can } = useAuth();
   const plans = usePlans();
   const [plan, setPlan] = useState({});
   const [saving, setSaving] = useState(false);
@@ -268,7 +261,7 @@ export function RenewModal({ open, onClose, member, nextStart, onSaved }) {
     setSaving(true);
     setError(null);
     try {
-      const res = await api.post(`/members/${member.id}/memberships`, planPayload(plan));
+      const res = await api.post(`/members/${member.id}/memberships`, planPayload(plan, can('record_payments')));
       toast(`Plan renewed till ${fmtDate(res.membership.end_date, { year: true })}`);
       onSaved?.(res);
       onClose();
@@ -439,6 +432,7 @@ export function PaymentModal({ open, onClose, member: fixedMember, onSaved }) {
 /* ---------- Convert enquiry ---------- */
 export function ConvertEnquiryModal({ open, onClose, enquiry, onSaved }) {
   const toast = useToast();
+  const { can } = useAuth();
   const plans = usePlans();
   const [plan, setPlan] = useState({});
   const [saving, setSaving] = useState(false);
@@ -455,7 +449,7 @@ export function ConvertEnquiryModal({ open, onClose, enquiry, onSaved }) {
     setSaving(true);
     setError(null);
     try {
-      const res = await api.post(`/enquiries/${enquiry.id}/convert`, planPayload(plan));
+      const res = await api.post(`/enquiries/${enquiry.id}/convert`, planPayload(plan, can('record_payments')));
       toast(`${enquiry.name} is now a member`);
       onSaved?.(res);
       onClose();

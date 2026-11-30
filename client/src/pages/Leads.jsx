@@ -83,7 +83,8 @@ function LeadModal({ open, onClose, lead, onSaved }) {
 }
 
 export default function Leads() {
-  const { gym, isOwner } = useAuth();
+  const { gym, isOwner, can } = useAuth();
+  const canManage = can('manage_leads');
   const toast = useToast();
   const navigate = useNavigate();
   const wa = useWhatsApp();
@@ -131,11 +132,11 @@ export default function Leads() {
       <PageHeader
         title="Leads"
         subtitle={c ? `${c.open} open enquiries · ${c.due} to call today · ${c.joined} joined` : 'People who asked about your gym'}
-        actions={
+        actions={canManage ? (
           <Button icon="plus" onClick={() => setModal({ type: 'new' })}>
             New enquiry
           </Button>
-        }
+        ) : null}
       />
 
       <Card>
@@ -165,7 +166,7 @@ export default function Leads() {
             icon="target"
             title={status === 'due' ? 'No calls due today' : 'No enquiries here'}
             text="Log every walk-in, call and Instagram message so nobody interested is forgotten."
-            action={<Button icon="plus" onClick={() => setModal({ type: 'new' })}>Add enquiry</Button>}
+            action={canManage ? <Button icon="plus" onClick={() => setModal({ type: 'new' })}>Add enquiry</Button> : null}
           />
         ) : (
           <ul className="divide-y divide-gray-100">
@@ -176,9 +177,11 @@ export default function Leads() {
                 <li key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
                   <div className="min-w-0 flex-[1_1_240px]">
                     <div className="flex flex-wrap items-center gap-2">
-                      <button type="button" className="font-bold hover:text-brand-700" onClick={() => setModal({ type: 'edit', lead: l })}>
-                        {l.name}
-                      </button>
+                      {canManage ? (
+                        <button type="button" className="font-bold hover:text-brand-700" onClick={() => setModal({ type: 'edit', lead: l })}>
+                          {l.name}
+                        </button>
+                      ) : <span className="font-bold">{l.name}</span>}
                       <Chip className={st.className}>{st.label}</Chip>
                       {l.overdue ? <Chip className="bg-red-100 text-red-800">{l.next_follow_up < today ? 'Overdue' : 'Call today'}</Chip> : null}
                     </div>
@@ -197,8 +200,8 @@ export default function Leads() {
                         <Icon name="phone" className="size-5" />
                       </a>
                     ) : null}
-                    <IconButton icon="message" label={`WhatsApp ${l.name}`} onClick={() => wa.send('followup', { enquiry_id: l.id })} />
-                    {open ? (
+                    {canManage ? <IconButton icon="message" label={`WhatsApp ${l.name}`} onClick={() => wa.send('followup', { enquiry_id: l.id })} /> : null}
+                    {canManage && open ? (
                       <>
                         <Button size="sm" variant="secondary" onClick={() => snooze(l, 2)}>
                           +2 days
@@ -206,11 +209,13 @@ export default function Leads() {
                         <Button size="sm" variant="secondary" onClick={() => quickStatus(l, 'lost')}>
                           Lost
                         </Button>
-                        <Button size="sm" icon="userPlus" onClick={() => setModal({ type: 'convert', lead: l })}>
-                          Joined
-                        </Button>
+                        {can('manage_members') ? (
+                          <Button size="sm" icon="userPlus" onClick={() => setModal({ type: 'convert', lead: l })}>
+                            Joined
+                          </Button>
+                        ) : null}
                       </>
-                    ) : l.status === 'lost' ? (
+                    ) : canManage && l.status === 'lost' ? (
                       <Button size="sm" variant="secondary" onClick={() => quickStatus(l, 'follow_up')}>
                         Reopen
                       </Button>

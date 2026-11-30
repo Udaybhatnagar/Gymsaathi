@@ -28,7 +28,7 @@ function rangeFor(preset) {
 }
 
 export default function Payments() {
-  const { isOwner } = useAuth();
+  const { isOwner, can } = useAuth();
   const desktop = useDesktopWorkspace();
   const toast = useToast();
   const wa = useWhatsApp();
@@ -71,11 +71,11 @@ export default function Payments() {
       <PageHeader
         title="Payments"
         subtitle="Every fee collected, with automatic receipt numbers"
-        actions={
+        actions={can('record_payments') ? (
           <Button icon="rupee" onClick={() => setPayOpen(true)}>
             Record payment
           </Button>
-        }
+        ) : null}
       />
 
       <div className="flex flex-wrap items-end gap-3">

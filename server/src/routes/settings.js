@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { requireRole } from '../middleware/auth.js';
 import { badRequest } from '../lib/errors.js';
+import { assertStaffAccess } from '../lib/staffAccess.js';
 import { loadGym, presentGym } from '../lib/gyms.js';
 import { DEFAULT_TEMPLATES, DEFAULT_WA_TEMPLATES, MESSAGE_KINDS, VARIABLES, templatesFor, waTemplatesFor } from '../lib/messages.js';
 import { sendTemplate } from '../lib/whatsapp.js';
@@ -21,26 +22,42 @@ router.get('/', async (req, res) => {
   });
 });
 
-router.put('/gym', requireRole('owner'), async (req, res) => {
+router.put('/gym', async (req, res) => {
   const b = req.body || {};
-  const upi = v.str(b.upi_id, 'UPI ID', { max: 100 });
-  if (upi && !/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(upi)) throw badRequest('UPI ID should look like yourname@okhdfcbank.');
-  const gstin = v.str(b.gstin, 'GSTIN', { max: 15 });
-  if (gstin && !/^[0-9A-Z]{15}$/i.test(gstin)) throw badRequest('GSTIN must be 15 letters and numbers.');
+  const profileFields = {
+    name: (value) => v.str(value, 'Gym name', { required: true, max: 120 }),
+    phone: (value) => v.phone(value, 'Gym phone'),
+    email: (value) => v.email(value, 'Gym email'),
+    address: (value) => v.str(value, 'Address', { max: 300 }),
+    city: (value) => v.str(value, 'City', { max: 80 }),
+    gstin: (value) => {
+      const gstin = v.str(value, 'GSTIN', { max: 15 });
+      if (gstin && !/^[0-9A-Z]{15}$/i.test(gstin)) throw badRequest('GSTIN must be 15 letters and numbers.');
+      return gstin?.toUpperCase() ?? null;
+    },
+  };
+  const changes = Object.entries(profileFields).filter(([field]) => Object.hasOwn(b, field));
+  const params = [req.user.gymId];
+  const set = [];
+  if (changes.length) {
+    assertStaffAccess(req.user, 'edit_gym_details');
+    for (const [field, parse] of changes) {
+      params.push(parse(b[field]));
+      set.push(`${field} = $${params.length}`);
+    }
+  }
+  if (Object.hasOwn(b, 'upi_id')) {
+    assertStaffAccess(req.user, 'change_upi_id');
+    const upi = v.str(b.upi_id, 'UPI ID', { max: 100 });
+    if (upi && !/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(upi)) throw badRequest('UPI ID should look like yourname@okhdfcbank.');
+    params.push(upi);
+    set.push(`upi_id = $${params.length}`);
+  }
+  if (!set.length) throw badRequest('Supply gym details or a UPI ID.');
 
   const { rows } = await query(
-    `UPDATE gyms SET name = $2, phone = $3, email = $4, address = $5, city = $6, upi_id = $7, gstin = $8
-      WHERE id = $1 RETURNING *`,
-    [
-      req.user.gymId,
-      v.str(b.name, 'Gym name', { required: true, max: 120 }),
-      v.phone(b.phone, 'Gym phone'),
-      v.email(b.email, 'Gym email'),
-      v.str(b.address, 'Address', { max: 300 }),
-      v.str(b.city, 'City', { max: 80 }),
-      upi,
-      gstin ? gstin.toUpperCase() : null,
-    ],
+    `UPDATE gyms SET ${set.join(', ')} WHERE id = $1 RETURNING *`,
+    params,
   );
   res.json({ gym: presentGym(rows[0]) });
 });

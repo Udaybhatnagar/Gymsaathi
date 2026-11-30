@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { query } from '../db.js';
 import { today as todayIST } from '../lib/dates.js';
+import { assertStaffAccess } from '../lib/staffAccess.js';
 import { badRequest, notFound } from '../lib/errors.js';
 import { loadGym } from '../lib/gyms.js';
 import { MESSAGE_KINDS, enquiryVars, memberVars, render, templatesFor, waLink, waTemplatesFor } from '../lib/messages.js';
@@ -61,6 +62,7 @@ async function buildMessages(gymId, b) {
 
 // Free mode: returns ready-to-open wa.me links. Nothing is sent from the server.
 router.post('/prepare', async (req, res) => {
+  if (req.body?.enquiry_id) assertStaffAccess(req.user, 'manage_leads');
   const { kind, messages } = await buildMessages(req.user.gymId, req.body || {});
   res.json({ kind, items: messages.map(({ vars, ...m }) => m) });
 });
@@ -73,6 +75,7 @@ router.post('/log', async (req, res) => {
   const body = v.str(b.body, 'Message', { required: true, max: 2000 });
   const memberId = v.int(b.member_id, 'Member', { min: 1 });
   const enquiryId = v.int(b.enquiry_id, 'Enquiry', { min: 1 });
+  if (enquiryId) assertStaffAccess(req.user, 'manage_leads');
   if (memberId) {
     const m = await query('SELECT 1 FROM members WHERE id = $1 AND gym_id = $2', [memberId, req.user.gymId]);
     if (!m.rows[0]) throw notFound('Member');
@@ -91,6 +94,7 @@ router.post('/log', async (req, res) => {
 
 // Automatic mode: sends approved templates through the WhatsApp Cloud API.
 router.post('/send', async (req, res) => {
+  if (req.body?.enquiry_id) assertStaffAccess(req.user, 'manage_leads');
   const { gym, kind, messages } = await buildMessages(req.user.gymId, req.body || {});
   if (gym.whatsapp_mode !== 'api') throw badRequest('Automatic sending is off. Turn it on in Settings → WhatsApp, or use the free links.');
   const tpl = waTemplatesFor(gym)[kind];

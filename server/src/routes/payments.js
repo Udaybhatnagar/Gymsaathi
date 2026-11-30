@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { query, tx } from '../db.js';
 import { requireRole } from '../middleware/auth.js';
+import { requireStaffAccess } from '../lib/staffAccess.js';
 import { today as todayIST, monthRange, currentMonth } from '../lib/dates.js';
 import { badRequest, notFound } from '../lib/errors.js';
 import { createPayment, loadMemberSummary } from '../lib/members.js';
@@ -70,7 +71,7 @@ router.get('/', async (req, res) => {
   });
 });
 
-router.post('/', async (req, res) => {
+router.post('/', requireStaffAccess('record_payments'), async (req, res) => {
   const gymId = req.user.gymId;
   const b = req.body || {};
   const memberId = v.int(b.member_id, 'Member', { required: true, min: 1 });

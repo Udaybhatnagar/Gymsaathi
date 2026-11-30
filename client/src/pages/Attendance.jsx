@@ -105,7 +105,8 @@ export default function Attendance() {
   const kiosk = params.get('kiosk') === '1';
   const { data, loading, error, reload } = useApi('/attendance', { date });
   const isToday = date === todayISO();
-  const { gym } = useAuth();
+  const { gym, can } = useAuth();
+  const canCheckIn = can('manage_attendance');
 
   useEffect(() => {
     if (!isToday || loading) return;
@@ -173,7 +174,7 @@ export default function Attendance() {
         }
       />
 
-      <Card className="p-5 sm:p-6">
+      {canCheckIn ? <Card className="p-5 sm:p-6">
         <div className="flex items-center gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700"><Icon name="checkSquare" className="size-5" /></span>
           <div>
@@ -194,7 +195,7 @@ export default function Attendance() {
             <Icon name="alert" className="size-4" /> {picked.status === 'expired' ? `Plan ended on ${fmtDate(picked.plan_end, { year: true })}. Ask them to renew.` : 'This member has no plan.'}
           </p>
         ) : null}
-      </Card>
+      </Card> : null}
 
       {error ? (
         <ErrorBlock error={error} onRetry={reload} />
@@ -230,7 +231,7 @@ export default function Attendance() {
                         <br />
                         {r.source === 'qr' ? 'QR scan' : 'Front desk'}
                       </span>
-                      <IconButton icon="x" label={`Remove check-in for ${r.name}`} className="col-start-3 row-start-1 justify-self-end" onClick={() => undo(r)} />
+                      {canCheckIn ? <IconButton icon="x" label={`Remove check-in for ${r.name}`} className="col-start-3 row-start-1 justify-self-end" onClick={() => undo(r)} /> : null}
                     </li>
                   ))}
                 </ul>

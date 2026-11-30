@@ -40,6 +40,7 @@ ALTER TABLE gyms ADD COLUMN IF NOT EXISTS platform_status TEXT NOT NULL DEFAULT 
   CHECK (platform_status IN ('active', 'suspended', 'archived'));
 ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_version INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS staff_permissions TEXT[];
 
 CREATE TABLE IF NOT EXISTS platform_invoices (
   id            SERIAL PRIMARY KEY,

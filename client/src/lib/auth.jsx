@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { api, getToken, setToken, setUnauthorizedHandler } from './api.js';
 
 const AuthContext = createContext(null);
+const legacyAccess = ['manage_members', 'record_payments', 'manage_attendance', 'manage_leads', 'view_reports'];
 
 export function AuthProvider({ children }) {
   const [state, setState] = useState({ loading: Boolean(getToken()), user: null, gym: null });
@@ -46,6 +47,7 @@ export function AuthProvider({ children }) {
     () => ({
       ...state,
       isOwner: state.user?.role === 'owner',
+      can: (key) => Boolean(state.user && (state.user.role === 'owner' || (state.user.permissions ?? legacyAccess).includes(key))),
       login,
       changePassword,
       logout,

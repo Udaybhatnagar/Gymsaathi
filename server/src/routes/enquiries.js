@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { query, tx } from '../db.js';
 import { requireRole } from '../middleware/auth.js';
+import { assertStaffAccess, requireStaffAccess } from '../lib/staffAccess.js';
 import { today as todayIST } from '../lib/dates.js';
 import { notFound } from '../lib/errors.js';
 import { createMembership, createPayment, loadPlan } from '../lib/members.js';
@@ -62,7 +63,7 @@ function body(b, { partial = false } = {}) {
   };
 }
 
-router.post('/', async (req, res) => {
+router.post('/', requireStaffAccess('manage_leads'), async (req, res) => {
   const e = body(req.body || {});
   const { rows } = await query(
     `INSERT INTO enquiries (gym_id, name, phone, source, interested_in, status, next_follow_up, notes, created_by)
@@ -72,7 +73,7 @@ router.post('/', async (req, res) => {
   res.status(201).json(rows[0]);
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireStaffAccess('manage_leads'), async (req, res) => {
   const id = v.idParam(req.params.id);
   const e = body(req.body || {});
   const { rows } = await query(
@@ -86,7 +87,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // Quick status change from the board: { status, next_follow_up? }
-router.patch('/:id/status', async (req, res) => {
+router.patch('/:id/status', requireStaffAccess('manage_leads'), async (req, res) => {
   const id = v.idParam(req.params.id);
   const status = v.oneOf(req.body?.status, 'Status', STATUSES, { required: true });
   const next = v.date(req.body?.next_follow_up, 'Next follow-up');
@@ -107,7 +108,7 @@ router.delete('/:id', requireRole('owner'), async (req, res) => {
 });
 
 // Turn an enquiry into a member (optionally with a plan and payment).
-router.post('/:id/convert', async (req, res) => {
+router.post('/:id/convert', requireStaffAccess('manage_leads', 'manage_members'), async (req, res) => {
   const gymId = req.user.gymId;
   const id = v.idParam(req.params.id);
   const today = todayIST();
@@ -115,6 +116,7 @@ router.post('/:id/convert', async (req, res) => {
   const planId = v.int(b.plan_id, 'Plan', { min: 1 });
   const discount = v.int(b.discount, 'Discount', { min: 0, def: 0 });
   const payAmount = v.int(b.payment?.amount, 'Amount paid', { min: 0, def: 0 });
+  if (payAmount > 0) assertStaffAccess(req.user, 'record_payments');
   const payMethod = v.oneOf(b.payment?.method, 'Payment method', ['cash', 'upi', 'card', 'bank'], { def: 'cash' });
 
   const result = await tx(async (db) => {

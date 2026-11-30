@@ -44,7 +44,7 @@ function WorkspaceNav({ compact = false, onNavigate, items = NAV }) {
   );
 }
 
-function PhoneNav({ open, onOpen, onClose, moreActive }) {
+function PhoneNav({ open, onOpen, onClose, moreActive, items }) {
   return (
     <>
       <nav aria-label="Quick navigation" className="workspace-phone-nav no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-gray-200 bg-white px-1 pt-1 lg:hidden">
@@ -65,7 +65,7 @@ function PhoneNav({ open, onOpen, onClose, moreActive }) {
       </nav>
       <Modal open={open} onClose={onClose} title="More tools" size="sm">
         <div className="rounded-xl bg-ink p-2">
-          <WorkspaceNav items={NAV.slice(4)} onNavigate={onClose} />
+          <WorkspaceNav items={items.slice(4)} onNavigate={onClose} />
         </div>
         <Link to="/app/attendance?kiosk=1" onClick={onClose} className="mt-3 flex min-h-11 items-center gap-3 rounded-xl border border-gray-200 px-3 text-sm font-bold text-brand-700">
           <Icon name="qr" className="size-5" /> Check-in QR poster
@@ -119,7 +119,7 @@ function UserMenu() {
 }
 
 export default function AppLayout() {
-  const { gym, user, loading, logout } = useAuth();
+  const { gym, user, loading, logout, can } = useAuth();
   const [menu, setMenu] = useState(false);
   const [exitingDemo, setExitingDemo] = useState(false);
   const [compact, setCompact] = useState(() => {
@@ -148,6 +148,11 @@ export default function AppLayout() {
   if (exitingDemo) return <Navigate to="/" replace />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   if (user.must_change_password) return <Navigate to="/set-password" replace />;
+  const nav = NAV.filter(({ to }) => {
+    if (to === '/app/staff') return user.role === 'owner';
+    if (to === '/app/reports') return can('view_reports');
+    return true;
+  });
 
   return (
     <div
@@ -165,7 +170,7 @@ export default function AppLayout() {
             </Link>
           ) : <Logo light to="/app" />}
         </div>
-        <WorkspaceNav compact={compact} />
+        <WorkspaceNav compact={compact} items={nav} />
         <Link
           to="/app/attendance?kiosk=1"
           title={compact ? 'Check-in QR' : undefined}
@@ -213,7 +218,7 @@ export default function AppLayout() {
         ) : null}
         <Suspense fallback={<LoadingBlock />}><Outlet /></Suspense>
       </main>
-      {!desktop ? <PhoneNav open={menu} onOpen={() => setMenu(true)} onClose={() => setMenu(false)}
+      {!desktop ? <PhoneNav open={menu} onOpen={() => setMenu(true)} onClose={() => setMenu(false)} items={nav}
         moreActive={NAV.slice(4).some(({ to }) => location.pathname.startsWith(to))} /> : null}
     </div>
   );

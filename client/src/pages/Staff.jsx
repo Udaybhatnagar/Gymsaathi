@@ -2,16 +2,25 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useApi } from '../lib/useApi.js';
-import { ROLES, fmtDate } from '../lib/format.js';
-import { Avatar, Button, Card, Chip, EmptyState, ErrorBlock, Input, LoadingBlock, Modal, PageHeader, Select, cx, useToast } from '../components/ui.jsx';
+import { fmtDate } from '../lib/format.js';
+import { Avatar, Button, Card, Chip, EmptyState, ErrorBlock, Input, LoadingBlock, Modal, PageHeader, cx, useToast } from '../components/ui.jsx';
 
-const ROLE_HELP = {
-  owner: 'Full access, including settings, plans and deleting records',
-  staff: 'Members, payments, attendance and leads',
-  trainer: 'Same as front desk, and can be assigned to members',
-};
+function AccessSwitch({ label, detail, checked, onChange }) {
+  return (
+    <label className="flex min-h-12 cursor-pointer items-center justify-between gap-4 py-2.5">
+      <span>
+        <span className="block text-sm font-bold">{label}</span>
+        {detail ? <span className="block text-xs leading-relaxed text-muted">{detail}</span> : null}
+      </span>
+      <span className="relative shrink-0">
+        <input role="switch" aria-label={label} type="checkbox" checked={checked} onChange={onChange} className="peer sr-only" />
+        <span aria-hidden="true" className="block h-6 w-11 rounded-full bg-gray-300 transition-colors peer-checked:bg-emerald-700 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-700 peer-focus-visible:ring-offset-2 after:absolute after:top-1 after:left-1 after:size-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5" />
+      </span>
+    </label>
+  );
+}
 
-function StaffModal({ open, onClose, person, onSaved }) {
+function StaffModal({ open, onClose, person, onSaved, permissionOptions }) {
   const toast = useToast();
   const { user } = useAuth();
   const [form, setForm] = useState({});
@@ -21,20 +30,23 @@ function StaffModal({ open, onClose, person, onSaved }) {
   useEffect(() => {
     if (!open) return;
     setError(null);
-    setForm(person ? { name: person.name, email: person.email, phone: person.phone || '', role: person.role, active: person.active, password: '' } : { name: '', email: '', phone: '', role: 'staff', active: true, password: '' });
+    setForm(person ? { name: person.name, email: person.email, phone: person.phone || '', active: person.active, password: '', permissions: person.permissions ?? [] }
+      : { name: '', email: '', phone: '', active: true, password: '', permissions: [] });
   }, [open, person]);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const self = person?.id === user?.id;
+  const isStaff = !person || person.role !== 'owner';
 
   const submit = async (e) => {
     e.preventDefault();
     setSaving(true);
     setError(null);
     try {
-      const body = { ...form, active: form.active === true || form.active === 'true' };
+      const { permissions, ...fields } = form;
+      const body = { ...fields, ...(isStaff ? { permissions } : {}) };
       const res = person ? await api.put(`/staff/${person.id}`, body) : await api.post('/staff', body);
-      toast(person ? 'Saved' : `${res.name} can now log in`);
+      toast(person ? 'Saved' : res.active ? `${res.name} can now log in` : `${res.name} was added with sign-in disabled`);
       onSaved?.();
       onClose();
     } catch (err) {
@@ -48,7 +60,7 @@ function StaffModal({ open, onClose, person, onSaved }) {
     <Modal
       open={open}
       onClose={onClose}
-      title={person ? `Edit ${person.name}` : 'Add staff or trainer'}
+      title={person ? `Edit ${person.name}` : 'Add staff'}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -65,17 +77,6 @@ function StaffModal({ open, onClose, person, onSaved }) {
         <Input label="Name *" value={form.name || ''} onChange={set('name')} required />
         <Input label="Mobile number" value={form.phone || ''} onChange={set('phone')} inputMode="tel" />
         <Input label="Email (used to log in) *" type="email" value={form.email || ''} onChange={set('email')} required disabled={Boolean(person)} className="sm:col-span-2" />
-        <Select label="Role" value={form.role || 'staff'} onChange={set('role')} disabled={self} hint={ROLE_HELP[form.role || 'staff']}>
-          <option value="staff">{ROLES.staff}</option>
-          <option value="trainer">{ROLES.trainer}</option>
-          <option value="owner">{ROLES.owner}</option>
-        </Select>
-        {person ? (
-          <Select label="Access" value={String(form.active)} onChange={set('active')} disabled={self}>
-            <option value="true">Can log in</option>
-            <option value="false">Blocked</option>
-          </Select>
-        ) : null}
         <Input
           label={person ? 'New password' : 'Password *'}
           type="password"
@@ -87,6 +88,18 @@ function StaffModal({ open, onClose, person, onSaved }) {
           hint={person ? 'Leave empty to keep the current password' : 'At least 8 characters. Share it with them privately.'}
           className="sm:col-span-2"
         />
+        {isStaff && !self ? (
+          <fieldset className="divide-y divide-gray-100 rounded-xl border border-gray-200 px-3 sm:col-span-2">
+            <legend className="px-1 text-sm font-extrabold">Staff access</legend>
+            <AccessSwitch label="Can sign in" checked={form.active === true} onChange={() => setForm((f) => ({ ...f, active: !f.active }))} />
+            {permissionOptions.map(({ key, label, detail }) => (
+              <AccessSwitch key={key} label={label} detail={detail} checked={Boolean(form.permissions?.includes(key))}
+                onChange={() => setForm((f) => ({
+                  ...f, permissions: f.permissions.includes(key) ? f.permissions.filter((permission) => permission !== key) : [...f.permissions, key],
+                }))} />
+            ))}
+          </fieldset>
+        ) : null}
       </form>
     </Modal>
   );
@@ -100,12 +113,12 @@ export default function Staff() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Staff and trainers"
-        subtitle="Everyone who can log in to your gym account"
+        title="Staff"
+        subtitle="Manage staff accounts and what each person can do."
         actions={
-          isOwner ? (
+          isOwner && data?.permission_options ? (
             <Button icon="plus" onClick={() => setModal(null)}>
-              Add person
+              Add staff
             </Button>
           ) : null
         }
@@ -134,10 +147,10 @@ export default function Staff() {
                   </div>
                 </div>
                 <div className="w-40 text-sm">
-                  <div className="font-semibold">{ROLES[p.role]}</div>
-                  <div className="text-xs text-muted">{p.role === 'trainer' ? `${p.active_clients} active clients` : `Since ${fmtDate(p.created_at.slice(0, 10), { year: true })}`}</div>
+                  <div className="font-semibold">{p.role === 'owner' ? 'Owner' : 'Staff'}</div>
+                  <div className="text-xs text-muted">Since {fmtDate(p.created_at.slice(0, 10), { year: true })}</div>
                 </div>
-                {isOwner ? (
+                {isOwner && data.permission_options && (p.role !== 'owner' || p.id === user?.id) ? (
                   <Button variant="secondary" size="sm" icon="edit" onClick={() => setModal(p)}>
                     Edit
                   </Button>
@@ -147,7 +160,8 @@ export default function Staff() {
           </ul>
         )}
       </Card>
-      <StaffModal open={modal !== undefined} person={modal} onClose={() => setModal(undefined)} onSaved={reload} />
+      <StaffModal open={modal !== undefined} person={modal} onClose={() => setModal(undefined)} onSaved={reload}
+        permissionOptions={data?.permission_options ?? []} />
     </div>
   );
 }

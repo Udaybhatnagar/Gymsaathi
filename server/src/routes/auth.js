@@ -4,13 +4,15 @@ import { query } from '../db.js';
 import { signToken, requirePasswordSession, requireSession } from '../middleware/auth.js';
 import { badRequest, unauthorized } from '../lib/errors.js';
 import { presentGym } from '../lib/gyms.js';
+import { staffAccess } from '../lib/staffAccess.js';
 import * as v from '../lib/validate.js';
 
 const router = Router();
 
 const presentUser = (u) => ({
-  id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role,
+  id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role === 'owner' ? 'owner' : 'staff',
   gym_id: u.gym_id, must_change_password: u.must_change_password,
+  permissions: staffAccess(u),
 });
 
 router.post('/login', async (req, res) => {
@@ -32,13 +34,14 @@ router.get('/me', requireSession, async (req, res) => {
   const { rows: [gym] } = await query(
     `SELECT g.*, json_build_object('id', u.id, 'gym_id', u.gym_id, 'name', u.name,
                                     'email', u.email, 'phone', u.phone, 'role', u.role,
-                                    'must_change_password', u.must_change_password) AS account
+                                    'must_change_password', u.must_change_password,
+                                    'staff_permissions', u.staff_permissions) AS account
        FROM users u JOIN gyms g ON g.id = u.gym_id
       WHERE u.id = $1 AND u.gym_id = $2 AND u.active AND u.auth_version = $3 AND g.platform_status = 'active'`,
     [req.session.uid, req.session.gid, req.session.ver],
   );
   if (!gym) throw unauthorized('This account is no longer active.');
-  res.json({ user: gym.account, gym: presentGym(gym) });
+  res.json({ user: presentUser(gym.account), gym: presentGym(gym) });
 });
 
 router.post('/change-password', requirePasswordSession, async (req, res) => {

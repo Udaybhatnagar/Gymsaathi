@@ -43,7 +43,7 @@ async function loadSessionUser(req) {
   const session = readSession(req);
   // Re-check the user on every request so deactivated staff lose access immediately.
   const { rows } = await query(
-    `SELECT u.id, u.gym_id, u.role, u.name, u.email, u.phone, u.auth_version, u.must_change_password, g.slug
+    `SELECT u.id, u.gym_id, u.role, u.name, u.email, u.phone, u.auth_version, u.must_change_password, u.staff_permissions, g.slug
        FROM users u JOIN gyms g ON g.id = u.gym_id
       WHERE u.id = $1 AND u.gym_id = $2 AND u.active AND u.auth_version = $3 AND g.platform_status = 'active'`,
     [session.uid, session.gid, session.ver],
@@ -58,7 +58,7 @@ async function loadSessionUser(req) {
 export async function requireAuth(req, _res, next) {
   const user = await loadSessionUser(req);
   if (user.must_change_password) throw forbidden('Set a new password before opening your gym.');
-  req.user = { id: user.id, gymId: user.gym_id, role: user.role, name: user.name, email: user.email };
+  req.user = { id: user.id, gymId: user.gym_id, role: user.role, name: user.name, email: user.email, staff_permissions: user.staff_permissions };
   next();
 }
 

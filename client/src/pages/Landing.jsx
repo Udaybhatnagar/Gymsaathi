@@ -15,13 +15,13 @@ const features = [
 
 const plans = [
   { name: 'Basic', price: '₹999', text: 'For small neighbourhood gyms', items: ['Members, plans and fees', 'Payment receipts', 'QR and desk attendance', 'One-tap WhatsApp reminders', '2 staff logins'] },
-  { name: 'Growth', price: '₹1,999', text: 'For gyms that want more renewals', featured: true, items: ['Everything in Basic', 'Automatic WhatsApp messages', 'Dropout alerts and win-back', 'Enquiry tracker and follow-ups', 'Trainers and personal training', 'Unlimited staff logins'] },
+  { name: 'Growth', price: '₹1,999', text: 'For gyms that want more renewals', featured: true, items: ['Everything in Basic', 'Automatic WhatsApp messages', 'Dropout alerts and win-back', 'Enquiry tracker and follow-ups', 'Staff access controls', 'Unlimited staff logins'] },
 ];
 
 const faqs = [
   ['Do my members need to install an app?', 'Members can scan the QR poster using their phone camera, check in from the browser and pay through any UPI app.'],
   ['Do I have to pay for WhatsApp messages?', 'In free one-tap mode, WhatsApp opens with your message ready to send. Automatic sending uses the WhatsApp Business API, which Meta charges for.'],
-  ['Can my front-desk staff use it?', 'Yes. Staff and trainers can have their own logins. Gym owners manage plans, settings and staff access.'],
+  ['Can my front-desk staff use it?', 'Yes. Staff can have their own logins. Gym owners choose which actions each staff member can perform.'],
   ['Will it work on my phone?', 'Yes. GymSaathi runs in your phone, tablet or computer browser.'],
   ['Who sets it up?', 'GymSaathi sets up your owner login. Once you sign in, you can add members and edit your membership plans.'],
 ];

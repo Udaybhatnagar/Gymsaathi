@@ -52,7 +52,7 @@ function MemberCards({ items, selected, allOnPage, onToggle, onToggleAll, onEdit
 }
 
 export default function Members() {
-  const { isOwner } = useAuth();
+  const { isOwner, can } = useAuth();
   const desktop = useDesktopWorkspace();
   const [params, setParams] = useSearchParams();
   const status = params.get('status') || 'all';
@@ -115,11 +115,11 @@ export default function Members() {
       <PageHeader
         title="Members"
         subtitle={c ? `${c.active} active · ${c.expiring} expiring this week · ${c.expired} expired` : 'Everyone who trains at your gym'}
-        actions={
+        actions={can('manage_members') ? (
           <Button icon="plus" onClick={() => setAddOpen(true)}>
             New member
           </Button>
-        }
+        ) : null}
       />
 
       <Card>
@@ -210,7 +210,6 @@ export default function Members() {
                           </Link>
                           <div className="text-xs text-gray-500">
                             {m.phone}
-                            {m.trainer_name ? ` · ${m.trainer_name}` : ''}
                           </div>
                         </div>
                       </div>
