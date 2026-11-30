@@ -9,8 +9,8 @@ import { DEMO_LOGIN, DEMO_SLUG } from './lib/demo.js';
 const users = [
   { name: 'Demo Owner', email: DEMO_LOGIN.email, role: 'owner' },
   { name: 'Front Desk', email: 'desk@gymsaathi.in', role: 'staff' },
-  { name: 'Ravi (Trainer)', email: 'ravi@gymsaathi.in', role: 'trainer' },
-  { name: 'Meena (Trainer)', email: 'meena@gymsaathi.in', role: 'trainer' },
+  { name: 'Ravi', email: 'ravi@gymsaathi.in', role: 'staff' },
+  { name: 'Meena', email: 'meena@gymsaathi.in', role: 'staff' },
 ];
 const plans = [
   { name: 'Monthly', duration_days: 30, price: 1000 },

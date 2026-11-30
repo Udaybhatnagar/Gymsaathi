@@ -298,7 +298,7 @@ export function SearchInput({ value, onChange, placeholder = 'Search', className
 }
 
 /* ---------- Modal ---------- */
-export function Modal({ open, onClose, title, subtitle, children, footer, size = 'md' }) {
+export function Modal({ open, onClose, title, subtitle, children, footer, size = 'md', focusFirstField = true }) {
   const ref = useRef(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -308,14 +308,14 @@ export function Modal({ open, onClose, title, subtitle, children, footer, size =
     document.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    // Focus the first field once, when the dialog opens
     const body = ref.current?.querySelector('[data-modal-body]');
-    (body?.querySelector('input:not([readonly]), select, textarea') || ref.current?.querySelector('button'))?.focus();
+    const field = focusFirstField ? body?.querySelector('input:not([readonly]), select, textarea') : null;
+    (field || ref.current?.querySelector('button'))?.focus();
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
     };
-  }, [open]);
+  }, [open, focusFirstField]);
   if (!open) return null;
   const widths = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl' };
   return (

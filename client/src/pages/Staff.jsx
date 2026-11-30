@@ -60,6 +60,7 @@ function StaffModal({ open, onClose, person, onSaved, permissionOptions }) {
     <Modal
       open={open}
       onClose={onClose}
+      focusFirstField={false}
       title={person ? `Edit ${person.name}` : 'Add staff'}
       footer={
         <>
@@ -106,9 +107,12 @@ function StaffModal({ open, onClose, person, onSaved, permissionOptions }) {
 }
 
 export default function Staff() {
-  const { isOwner, user } = useAuth();
+  const { gym, isOwner, user } = useAuth();
   const { data, loading, error, reload } = useApi('/staff');
   const [modal, setModal] = useState(undefined); // undefined closed, null new, object edit
+  const people = data?.items.map((person) => gym?.is_demo
+    ? { ...person, name: person.name.replace(/ \(Trainer\)$/i, '') }
+    : person);
 
   return (
     <div className="flex flex-col gap-6">
@@ -128,11 +132,11 @@ export default function Staff() {
           <ErrorBlock error={error} onRetry={reload} />
         ) : loading && !data ? (
           <LoadingBlock />
-        ) : !data.items.length ? (
+        ) : !people?.length ? (
           <EmptyState icon="users" title="No staff yet" />
         ) : (
           <ul className="divide-y divide-gray-100">
-            {data.items.map((p) => (
+            {people.map((p) => (
               <li key={p.id} className={cx('flex flex-wrap items-center gap-4 px-5 py-4', !p.active && 'opacity-60')}>
                 <Avatar name={p.name} className="size-11" />
                 <div className="min-w-0 flex-[1_1_220px]">
