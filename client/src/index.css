@@ -33,6 +33,11 @@
     background-position: center, center, right 42%;
   }
 
+  .landing-hero-title {
+    font-size: clamp(3.15rem, 8vw, 7rem);
+    line-height: 0.9;
+  }
+
   .auth-photo {
     --photo-overlay: linear-gradient(0deg, #10131bf5 3%, #10131b44 70%), linear-gradient(120deg, #10131b9c, transparent 75%);
   }
@@ -62,11 +67,20 @@
   }
 }
 
-@media (max-width: 639px) {
+@media (width < 48rem) {
   .site-hero {
-    --photo-overlay: linear-gradient(90deg, #10131bef, #10131b8f), linear-gradient(0deg, #10131b, transparent 60%);
-    background-image: var(--photo-overlay), url('/gym-floor-phone.webp');
-    background-position: center, center, 66% center;
+    background: radial-gradient(ellipse at 90% 20%, #202a28 0%, transparent 60%), #10131b;
+  }
+
+  .landing-hero-title {
+    font-size: clamp(2.15rem, 11vw, 4.35rem);
+    line-height: 0.98;
+    text-wrap: balance;
+  }
+
+  .landing-hero-media {
+    height: clamp(6rem, 31vw, 10rem);
+    background: #1b2026 url('/gym-floor-phone.webp') center 46% / cover no-repeat;
   }
 }
 

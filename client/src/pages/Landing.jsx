@@ -105,15 +105,15 @@ function Walkthrough() {
 
   return (
     <section id="walkthrough" aria-labelledby="walkthrough-heading" className="scroll-mt-6 border-t border-white/10 bg-[#151c2b]">
-      <div className="mx-auto grid max-w-7xl gap-7 px-5 py-14 sm:px-8 sm:py-18 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)] lg:items-center lg:gap-12 lg:px-10 lg:py-20">
+      <div className="mx-auto grid max-w-7xl gap-5 px-5 py-10 sm:gap-7 sm:px-8 sm:py-18 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)] lg:items-center lg:gap-12 lg:px-10 lg:py-20">
         <div>
-          <h2 id="walkthrough-heading" className="font-display text-5xl leading-none font-bold uppercase sm:text-6xl">
+          <h2 id="walkthrough-heading" className="font-display text-4xl leading-none font-bold uppercase sm:text-6xl">
             See GymSaathi <span className="block text-signal">in action</span>
           </h2>
-          <p className="mt-4 max-w-md text-base leading-relaxed text-slate-200 sm:text-lg">
+          <p className="mt-3 max-w-md text-[15px] leading-relaxed text-slate-200 sm:mt-4 sm:text-lg">
             See how to manage memberships, track payments and check members in with QR codes. No sign-in required.
           </p>
-          <div role="group" aria-label="Walkthrough language" className="mt-5 inline-flex gap-1 rounded-xl border border-white/15 bg-ink/70 p-1">
+          <div role="group" aria-label="Walkthrough language" className="mt-4 inline-flex gap-1 rounded-xl border border-white/15 bg-ink/70 p-1 sm:mt-5">
             {walkthroughs.map((option) => {
               const selected = option === walkthrough;
               return (
@@ -178,34 +178,38 @@ export default function Landing() {
           </nav>
           <div className="ml-auto flex items-center gap-2.5 max-[359px]:gap-1.5 sm:gap-5">
             {user ? (
-              <Link to="/app" aria-label="Open dashboard" className="inline-flex min-h-11 shrink-0 items-center rounded-xl bg-signal px-3 text-sm font-extrabold whitespace-nowrap text-ink transition hover:bg-[#edffa9] sm:min-h-12 sm:px-6 sm:text-base">
+              <Link to="/app" aria-label="Open dashboard" className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-white/20 px-3 text-sm font-extrabold whitespace-nowrap text-white transition hover:bg-white/10 md:min-h-12 md:border-transparent md:bg-signal md:px-6 md:text-base md:text-ink md:hover:bg-[#edffa9]">
                 <span className="hidden sm:inline">Open&nbsp;</span><span className="capitalize sm:normal-case">dashboard</span>
               </Link>
             ) : (
-              <Link to="/login" className="rounded-lg bg-signal px-3 py-2.5 text-sm font-extrabold whitespace-nowrap text-ink hover:bg-[#edffa9] sm:px-4">Log in</Link>
+              <Link to="/login" className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-white/20 px-4 text-sm font-extrabold whitespace-nowrap text-white transition hover:bg-white/10 md:border-transparent md:bg-signal md:text-ink md:hover:bg-[#edffa9]">Log in</Link>
             )}
           </div>
         </div>
       </header>
 
       <main>
-        <section className="site-photo site-hero">
-          <div className="mx-auto grid max-w-7xl px-5 pt-11 pb-9 sm:px-8 sm:pt-24 sm:pb-14 md:min-h-[600px] md:grid-cols-[1.65fr_1fr] md:items-center md:gap-6 md:py-20 lg:px-10">
-            <div>
-              <p className="mb-4 text-xs font-bold tracking-[0.16em] text-signal uppercase sm:mb-5 sm:text-base">Gym management software</p>
-              <h1 className="max-w-[740px] font-display text-[clamp(2.75rem,10vw,3.45rem)] leading-[0.91] font-extrabold tracking-[-0.015em] uppercase sm:text-[clamp(3.15rem,8vw,7rem)] sm:leading-[0.87]">
-                Run your gym.<br /><span className="text-signal">Build your business.</span>
+        <section className="site-photo site-hero" aria-labelledby="landing-title">
+          <div className="mx-auto grid max-w-7xl gap-5 px-5 pt-10 pb-6 sm:px-8 sm:pt-14 md:min-h-[600px] md:grid-cols-[1.65fr_1fr] md:items-center md:gap-6 md:py-20 lg:px-10">
+            <div className="min-w-0">
+              <p className="mb-3 text-xs font-bold tracking-[0.13em] text-signal uppercase md:mb-5 md:text-base">Gym management software</p>
+              <h1 id="landing-title" className="landing-hero-title max-w-[740px] font-display font-extrabold tracking-[-0.015em] uppercase">
+                <span className="block">Run your gym.</span>
+                <span className="block text-signal">Build your business.</span>
               </h1>
-              <p className="mt-5 max-w-[470px] text-base leading-relaxed text-slate-200 sm:mt-7 sm:text-lg">
-                Manage memberships, collect fees and check members in from one dashboard built for Indian gyms.
+              <p className="mt-4 max-w-[470px] text-base leading-relaxed text-pretty text-slate-200 md:mt-7 md:text-lg">
+                Manage memberships, fees and QR check-ins from one dashboard.
               </p>
-              <div className="mt-5 grid gap-2.5 min-[360px]:grid-cols-[auto_minmax(0,1fr)] sm:mt-8 sm:flex sm:flex-wrap sm:gap-3">
-                <Link to="/login?demo=1" className={primary}>Try the demo</Link>
-                <a href="#walkthrough" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-signal/60 bg-ink/25 px-4 font-bold text-signal transition hover:bg-signal/10 sm:px-5">
-                  <Icon name="play" className="size-4 fill-current" /> Watch walkthrough
+              <div className="mt-6 flex flex-col items-stretch gap-1 sm:flex-row sm:items-center sm:gap-3 md:mt-8 md:flex-wrap">
+                <Link to="/login?demo=1" className={`${primary} gap-2.5`}>
+                  Try the demo <Icon name="arrowRight" className="size-4 shrink-0" />
+                </Link>
+                <a href="#walkthrough" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold text-slate-100 transition hover:bg-white/10 hover:text-white md:min-h-12 md:border md:border-signal/60 md:bg-ink/25 md:px-5 md:text-base md:text-signal md:hover:bg-signal/10">
+                  <Icon name="play" className="size-4 shrink-0 fill-current text-signal" /> Watch walkthrough
                 </a>
               </div>
             </div>
+            <div className="landing-hero-media overflow-hidden rounded-2xl border border-white/12 md:hidden" aria-hidden="true" />
             <div className="hidden min-w-0 self-end md:grid">
               <Preview />
             </div>
@@ -215,22 +219,24 @@ export default function Landing() {
         <Walkthrough />
 
         <section id="features" className="bg-canvas text-ink">
-          <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-10 lg:py-22">
-            <h2 className="font-display text-5xl leading-none font-bold uppercase sm:text-6xl">Your gym, in one place</h2>
-            <div className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10 lg:py-22">
+            <h2 className="font-display text-4xl leading-none font-bold uppercase sm:text-6xl">Your gym, in one place</h2>
+            <div className="mt-6 grid gap-3.5 sm:mt-8 sm:grid-cols-2 lg:grid-cols-3">
               {features.map(({ icon, title, text }) => (
-                <article key={title} className="rounded-2xl border border-gray-200 bg-white p-6">
+                <article key={title} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3.5 rounded-2xl border border-gray-200 bg-white p-4 sm:block sm:p-6">
                   <span className="grid size-11 place-items-center rounded-xl bg-brand-50 text-brand-700"><Icon name={icon} className="size-5" /></span>
-                  <h3 className="mt-5 text-lg font-extrabold">{title}</h3>
-                  <p className="mt-1.5 leading-relaxed text-muted">{text}</p>
+                  <div className="min-w-0 sm:mt-5">
+                    <h3 className="text-base font-extrabold sm:text-lg">{title}</h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted sm:text-base">{text}</p>
+                  </div>
                 </article>
               ))}
             </div>
           </div>
         </section>
 
-        <section id="pricing" className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-10 lg:py-22">
-          <h2 className="font-display text-5xl leading-none font-bold uppercase sm:text-6xl">Pick a plan for your gym</h2>
+        <section id="pricing" className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10 lg:py-22">
+          <h2 className="font-display text-4xl leading-none font-bold uppercase sm:text-6xl">Pick a plan for your gym</h2>
           <p className="mt-3 text-slate-300">Setup is free. Pay yearly and get two months free.</p>
           <div className="mt-8 grid gap-4 md:grid-cols-2">
             {plans.map(({ name, price, text, featured, items }) => (
@@ -249,8 +255,8 @@ export default function Landing() {
         </section>
 
         <section id="faq" className="bg-white text-ink">
-          <div className="mx-auto grid max-w-7xl gap-8 px-5 py-16 sm:px-8 md:grid-cols-[1fr_1.7fr] lg:px-10 lg:py-22">
-            <h2 className="font-display text-5xl leading-none font-bold uppercase sm:text-6xl">Questions gym owners ask</h2>
+          <div className="mx-auto grid max-w-7xl gap-6 px-5 py-12 sm:gap-8 sm:px-8 sm:py-16 md:grid-cols-[1fr_1.7fr] lg:px-10 lg:py-22">
+            <h2 className="font-display text-4xl leading-none font-bold uppercase sm:text-6xl">Questions gym owners ask</h2>
             <div className="divide-y divide-gray-200 border-y border-gray-200">
               {faqs.map(([question, answer]) => (
                 <details key={question} className="group py-5">
